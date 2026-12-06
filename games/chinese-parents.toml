@@ -1,0 +1,9 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "中国式家长"
+platform = "PC（Steam）"
+status = "玩过了"
+score = 9
+release_date = "2018-09-29"
+tags = ["Games Based on Real Life"]
+review = """轻量化的养成模拟：从出生玩到高考，把「在中国长大」这件事做成了一整套数值，图鉴和梗都挺贴现实。节奏很轻，随手玩很舒服。当然别想着去刷成就——那些需要精确规划的成就刷起来就没意思了。Steam 显示 2018 年 9 月 29 日发行，没有看到分级信息。"""

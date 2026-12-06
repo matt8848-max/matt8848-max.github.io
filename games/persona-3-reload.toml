@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "女神异闻录3 Reload"
+platform = "PC"
+status = "已通关"
+score = 9
+release_date = "2024-02-01"
+rating = "PEGI 16"
+tags = ["Cinematic & Story-Focused Games"]
+review = """P3 的重制版，游玩体验还行：画面、战斗、日常都现代化了，就是迷宫系统偏老——塔尔塔罗斯一层层往上爬，爬久了很疲。一周目在时间安排上有点偏极限，社群、学习、打工要卡得很紧才够用。9 分。PC 版 2024 年 2 月 1 日，PEGI 16。"""

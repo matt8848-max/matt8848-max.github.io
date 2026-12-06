@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "女神异闻录5 皇家版"
+platform = "PC"
+status = "已通关"
+score = 10
+release_date = "2022-11-17"
+rating = "PEGI 16"
+tags = ["Cinematic & Story-Focused Games"]
+review = """剧情和游戏系统都可以。有一点新手很难想象：最高难度其实是最简单的难度——高难度下打弱点 / Technical 的伤害倍率被放大，先手打进 Weak 一套就带走，反而比中低难度更省事（当然要除开「宝宝巴士」那一档）。PC 版 2022 年 11 月 17 日，PEGI 16。"""

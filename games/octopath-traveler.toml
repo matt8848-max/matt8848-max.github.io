@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "八方旅人"
+platform = "PC"
+status = "已通关"
+score = 9
+release_date = "2019-06-07"
+rating = "PEGI 12"
+tags = ["Cinematic & Story-Focused Games"]
+review = """SE 用 HD-2D 给 2D JRPG 找到的一条出路：复古像素配上景深、光斑与转场，八条主角线一路收束到隐藏 BOSS。已经全收集通关，还把隐藏 BOSS 敲了，9 分。PC 版 2019 年 6 月 7 日，PEGI 12。"""

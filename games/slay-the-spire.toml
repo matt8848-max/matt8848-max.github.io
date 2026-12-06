@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "杀戮尖塔"
+platform = "PC（Steam）"
+status = "玩过了"
+score = 9
+release_date = "2019-01-23"
+rating = "PEGI 7"
+tags = ["Games That Are Fun to Control"]
+review = """优秀的卡牌 Roguelike，有一定策略性：牌组、遗物、路线三者互相牵制，构筑成型的那一下很爽。游戏本身 9 分，不过开发商（Mega Crit）那边有点一言难尽。Steam 2019 年 1 月 23 日，PEGI 7。"""

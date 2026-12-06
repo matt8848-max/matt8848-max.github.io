@@ -1,0 +1,9 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "冲刺！赛车物语"
+platform = "PC（Steam）"
+status = "已通关"
+score = 10
+release_date = "2022-10-11"
+tags = ["Sports Games", "Building & Crafting Games"]
+review = """开罗游戏（Kairosoft）的赛车车队经营：养车手、改赛车、跑比赛。这作也比较简单，只要提前知道能解锁哪些部件、按顺序把它们解出来，就很容易滚起雪球。Steam 2022 年 10 月 11 日。"""
