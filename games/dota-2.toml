@@ -1,0 +1,9 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "Dota 2"
+platform = "PC"
+status = "玩过了"
+score = 9
+release_date = "2013-07-09"
+tags = ["Games That Are Fun to Control"]
+review = """游戏不错，9 分。不过本人主要是打打人机，娱乐一下"""

@@ -1,50 +1,52 @@
 ---
-title: "Dioxus Web 构建与 GitHub Pages 部署"
+title: "静态站点（build.rs + TypeScript）构建与 GitHub Pages 部署"
 ---
 
-# Dioxus Web → GitHub Pages
+# 静态站点 → GitHub Pages
+
+本仓库 `webpage/` 的产物是**纯静态文件**（HTML + CSS + 一个 `site.js`），由 `build.rs` 生成到 `webpage/dist/`。
+不再使用 wasm / Dioxus / dx。
 
 ## 版本基线
 
 | 组件 | 版本 |
 |---|---|
-| dioxus | 0.7.1 |
-| dioxus-cli（`dx`） | 0.7.10 |
-| rustc / cargo | 1.98.0 |
-| 编译目标 | wasm32-unknown-unknown |
+| node / npm | 26.x / 11.x（CI 用 Node 24） |
+| typescript | 7.0.x（仅类型检查 `tsc --noEmit`） |
+| esbuild | 0.28.x（打包 `ts/site.ts` → `assets/site.js`） |
+| rustc / cargo | 1.100.0 stable（不需要 wasm32 target） |
+| mdbook / mdbook-mermaid | 0.5.4 / 0.17.1 |
 
 ## 本地构建
 
 ```bash
-cd <crate 根>
-dx build --release --platform web
+cd webpage
+npm ci
+npm run build          # tsc --noEmit + esbuild → assets/site.js
+npm test               # node --test ts/*.test.ts
+cargo build --release  # 触发 build.rs：渲染 dist/ 整站（含 mdbook 调用、assets 拷贝）
 ```
 
-产物目录：`target/dx/<package.name>/release/web/public`
-其中 `<package.name>` 取自 `Cargo.toml` 的 `package.name`，**不是目录名**。
+产物目录：`webpage/dist/`（`build.rs` 每次先清空再重建）。
 
-### 产物结构（默认模板实测）
+## 产物结构
 
 ```
-public/
-├── index.html                                   # 仅含 <div id="main"> 与 <script type="module">
-└── assets/
-    ├── <pkg>-dxh<hash>.js                       # 胶水 JS（约 55 KB）
-    ├── <pkg>_bg-dxh<hash>.wasm                  # wasm 本体（约 1.9 MB）
-    ├── main-dxh<hash>.css                       # Rust 侧 asset!() 引入的样式
-    ├── tailwind-dxh<hash>.css                   # dx 调用 tailwind 生成
-    ├── header-dxh<hash>.svg
-    └── favicon-dxh<hash>.ico
+dist/
+├── index.html                 # 主页（零 JS，约 1 KB）
+├── knowledge/index.html       # 知识库（搜索框 + 书籍卡片，带 data-name）
+├── games/index.html           # 游戏评价（标签筛选 + 列表 + 计数 + ? 浮层）
+├── projects/index.html        # 项目
+├── 404.html                   # GitHub Pages 对未知路径返回它
+├── assets/                    # base.css + 每页 CSS + 站点图标 + site.js（约 3 KB）
+└── books/<id>.html|/<id>/     # 单篇文章 / mdbook 产物（注入返回按钮组）
 ```
 
-要点：`index.html` 里**只出现 JS**（形如 `/./assets/<pkg>-dxh<hash>.js`）。CSS 与图片是由 **wasm 运行时注入**的，其真实文件名藏在 wasm 二进制内 —— 排查线上资源是否存在时，需从 wasm 中解析，不能靠猜。
-
-## dx 的隐式依赖
-
-`dx` 会自动下载并缓存以下工具，**无需在 CI 中单独安装**：
-
-- `wasm-bindgen` —— 若预编译包下载失败（如 GitHub Releases 不可达），会**回退到源码编译**，本地约多花 60 秒；CI 上通常正常
-- `wasm-opt`、`esbuild`、`tailwindcss` —— 独立二进制；Tailwind 的产物会写入项目的 `assets/tailwind.css`
+要点：
+- 页面一律用站点根绝对路径引用 `/assets/...`；资源不做 hash（`build.rs` 原样拷贝）。
+- 书籍静态页的浮动按钮组紧跟 `<body>` 注入（否则会被 mdbook 放在 body 末尾的同步脚本拖到最后）；
+  mdbook 产物另外给同步 `<script src>` 加 `defer`，并对没有 ```` ```mermaid ```` 的书剥离 mermaid 脚本（每页省约 775 KB gzip）。
+- 排序在构建期完成；`ts/` 运行期只切换 `hidden`、更新计数与「?」浮层。
 
 ## GitHub Pages 部署配方
 
@@ -62,23 +64,28 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: <应用子目录>        # 应用位于仓库子目录时
+        working-directory: webpage
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
         with:
-          targets: wasm32-unknown-unknown
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: webpage/package-lock.json
+      - run: npm ci
+      - run: |
+          npm run build
+          npm test
+      - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: <应用子目录> -> target
-      - uses: taiki-e/install-action@v2        # 走 binstall，实测 3 秒装好 dx
-        with:
-          tool: dioxus-cli@0.7.10
-      - run: dx build --release --platform web
+          workspaces: webpage -> target
+      - run: cargo build --release
+      - run: cargo test
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: <应用子目录>/target/dx/<package.name>/release/web/public   # 仓库根相对路径
+          path: webpage/dist    # 仓库根相对路径
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -94,11 +101,17 @@ jobs:
 
 ## 常见坑
 
-1. **资源 hash 跨环境不一致**。同一份源码在本地与 CI 上产出的 `-dxh<hash>` 不同（内容哈希受构建环境影响）。因此**不要用本地算出的文件名去探测线上文件** —— 会得到假 404。正确做法：沿线上 `index.html` → JS → wasm 逐层解析出真实文件名。
-   - 补充实测：**CI ↔ CI 之间是可复现的**。同一 commit 在 CI 上连续两次构建，产出的 js / wasm / css / svg / ico 文件名 hash 完全一致；差异只存在于「本地 ↔ CI」之间。
-2. **`base_path` 取值取决于站点类型**：
-   - 用户/组织根站点（`<user>.github.io`）：保持默认 `"."`，资源路径为 `/./assets/...`
-   - 项目站点（`<user>.github.io/<repo>`）：必须设为 `"/<repo>"`，否则根路径资源全部 404
+1. **GitHub Pages 的 `Cache-Control` 固定 `max-age=600`**（html / js / wasm 实测一致），无法自定义；
+   所以「有缓存」只有 10 分钟，首访体验取决于产物体积（首页 ~1 KB vs 旧 wasm 560 KB gzip）。
+2. **`npm run build` 必须在 `cargo build` 之前**：`build.rs` 会把 `assets/site.js` 拷进 `dist/assets/`。
 3. **应用位于子目录时**：`defaults.run.working-directory` 用子目录，但 `upload-pages-artifact` 的 `path` 必须写**仓库根相对**路径。
-4. **子目录内残留 `.git`**：会让该目录在父仓库中变成 gitlink（submodule），CI `checkout` 后目录为空，构建必然失败。为位于子目录的应用搭建 CI 前，先确认其内部没有独立的 `.git`。
-5. **SPA 直链刷新**：GitHub Pages 不做 SPA 回退。若使用 `WebHistory`（干净 URL），刷新 `/some/path` 会 404；对策是构建后 `cp index.html 404.html`（代价：直链首次响应状态码为 404）。若可接受 URL 带 `#`，直接用 `HashHistory` 可完全规避此问题。
+4. **子目录内残留 `.git`**：会让该目录在父仓库中变成 gitlink（submodule），CI `checkout` 后目录为空，构建必然失败；先确认没有独立 `.git`。
+5. **404**：多页静态站点由站点根 `404.html` 兜底（真实 404 状态码）；不要再用 SPA 直链刷新那一套。
+
+## 历史（Dioxus 方案，已弃用）
+
+此前 `webpage/` 是 Dioxus 0.7 web/wasm SPA（`dx build --release --platform web`，产物
+`target/dx/webpage/release/web/public`，wasm 2.13 MB / gzip 560 KB + JS 14 KB，慢网络首访 20 s 级）。
+由于站点只有搜索 / 筛选 / 浮层等轻交互，已改为 `build.rs` 静态生成 + TypeScript（esbuild）方案，
+不再需要 `dx` 与 `wasm32` target。旧的 Dioxus 笔记（`base_path`、资源 hash 跨环境不一致、
+`HashHistory` 规避 SPA 回退）仍作为知识保留，但与本仓库当前流水线无关。

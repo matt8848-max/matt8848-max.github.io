@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "文明7"
+platform = "PC"
+status = "玩过了"
+score = 9
+release_date = "2025-02-11"
+rating = "PEGI 12"
+tags = ["Building & Crafting Games"]
+review = """4X 回合制大战略。难度定位有点卡在「简单」和「难」之间：比文明6 复杂不少，却又没难到需要认真钻研的程度，结果就是有点不上不下。整体依然好玩，和文明6 各有各的特色，两作都评 9 分。2025 年 2 月 11 日发行，PEGI 12。"""

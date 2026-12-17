@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "文明6"
+platform = "PC"
+status = "玩过了"
+score = 9
+release_date = "2016-10-21"
+rating = "PEGI 12"
+tags = ["Building & Crafting Games"]
+review = """经典的 4X 回合制大战略，也是 4X 的入门首选：规则非常好懂，铺城、砍树、爆兵这一套走完就能玩得很舒服，属于「非常简单」的那一档。和文明7 各有各的特色，两作都评 9 分。发行日期与 PEGI 12 分级取自 PEGI 官网。"""

@@ -1,0 +1,9 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "女神异闻录4 黄金版"
+platform = "PC"
+status = "已通关"
+score = 10
+release_date = "2020-12-31"
+tags = ["Cinematic & Story-Focused Games"]
+review = """P4G 的剧情是真的可以，10 分，真结局通关。非常喜欢救妹妹的那段剧情——把「想救的人」和「接受真实的自己」绑在一起，是整个系列里最打动人的一段。PC 版 2020 年 12 月 31 日。"""

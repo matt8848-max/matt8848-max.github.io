@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "塞尔达传说：缩小帽"
+platform = "Game Boy Advance"
+status = "已通关"
+score = 10
+release_date = "2004-11-12"
+rating = "PEGI 3"
+tags = ["Adventure Games & Visual Novels", "Games That Are Fun to Control"]
+review = """GBA 上的塞尔达，好玩，算是本人对塞尔达系列的启蒙，10 分。核心还是解谜：「变小」这个机制把同一张地图变成两套谜题，玩家要在正常与缩小两种视角之间来回切换，保持了以解谜为核心的设计。GBA 版 2004 年 11 月 12 日，PEGI 3。"""

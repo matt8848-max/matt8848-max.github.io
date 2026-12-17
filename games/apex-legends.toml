@@ -1,0 +1,10 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "Apex 英雄"
+platform = "PC"
+status = "玩过了"
+score = 9
+release_date = "2019-02-05"
+rating = "PEGI 16"
+tags = ["Games That Are Fun to Control"]
+review = """EA 那款大逃杀 FPS（Apex Legends，通常直接叫 Apex）。曾经玩过的网游，乐趣主要来自和朋友一起玩——一起跳点、互相拉、一起骂人，这部分很快乐。评 9 分很大程度上是给那段和朋友开黑的时光。PC 端 2019 年 2 月 5 日，PEGI 16。"""

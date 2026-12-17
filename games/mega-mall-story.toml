@@ -1,0 +1,9 @@
+# 单个游戏评价。字段说明见 games/README.md；
+# tags 必须取自 webpage/src/tags.rs 中硬编码的 8 个标签之一。
+name = "百货商场物语"
+platform = "PC（Steam）"
+status = "已通关"
+score = 10
+release_date = "2022-07-04"
+tags = ["Building & Crafting Games"]
+review = """开罗游戏（Kairosoft）的商场模拟经营。开罗系基本上多多少少都是比较合适的模拟经营，这作尤其简单——照着抄一份布局图就能顺利做起来，不用自己研究动线。Steam 2022 年 7 月 4 日。"""

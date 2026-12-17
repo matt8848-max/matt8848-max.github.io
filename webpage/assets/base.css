@@ -31,3 +31,9 @@ body {
     font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     line-height: 1.6;
 }
+
+/* `hidden` 属性：对自带 display（grid / flex）的容器也要生效，
+   搜索过滤时 JS 通过切换 hidden 来显示 / 隐藏整块列表或网格 */
+[hidden] {
+    display: none !important;
+}
