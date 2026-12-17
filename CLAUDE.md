@@ -6,10 +6,10 @@
 
 - **目标**：个人静态主页，托管于 GitHub Pages
 - **线上地址**：https://matt8848-max.github.io/
-- **技术栈**：Rust + Dioxus 0.7.1（web/wasm 端，含 `router`）+ 手写 CSS（每页一个 CSS 文件）
-- **页面**：主页（按钮入口）→「知识库」「游戏评价」「项目」；未知路由渲染 404 页
-- **路由**：使用 `HashHistory`（`src/main.rs` 的 `LaunchBuilder`），规避 GitHub Pages 无 SPA 回退的问题
-- **代码位置**：应用代码在 `webpage/`（crate 根）；仓库根目录放内容源（`books/` `mdbooks/` `games/` `projects/`）与 CI 文档
+- **技术栈**：Rust 构建脚本（`build.rs` 生成**纯静态 HTML**，无 wasm）+ TypeScript（`ts/`，esbuild 打包成 `assets/site.js`）+ 手写 CSS（每页一个 CSS 文件）
+- **页面**：主页（按钮入口）→「知识库」「游戏评价」「项目」；未知路径由站点根 `404.html` 兜底（GitHub Pages 行为）
+- **路由**：真实路径多页：`/`、`/knowledge/`、`/games/`、`/projects/`（不使用哈希路由 / SPA）
+- **代码位置**：站点工程在 `webpage/`（crate 根，产物 `webpage/dist/`）；仓库根目录放内容源（`books/` `mdbooks/` `games/` `projects/`）与 CI 文档
 
 ## 仓库结构
 
@@ -22,15 +22,19 @@ persona/
 ├── mdbooks/                      # mdbook 工程：<书名>/book.toml + manifest.toml（用图的书有 mermaid 资源）
 ├── games/                        # 游戏评价（一个游戏一个 *.toml）
 ├── projects/                     # 自用项目词条（一个项目一个 *.toml）
-├── webpage/                      # Dioxus 应用（crate 根，勿改名）
-│   ├── Cargo.toml                # package.name = "webpage"，CI 产物路径依赖它
-│   ├── Dioxus.toml               # 不含 base_path；application.public_dir = "public"
-│   ├── build.rs                  # 汇总 books/ mdbooks/ games/，生成静态页与数据模块
-│   ├── build/util.rs             # 构建脚本的纯逻辑（被 tests/build_util.rs 复用测试）
-│   ├── public/                   # build.rs 生成物（gitignore）：书籍静态页 / mdbook 产物
-│   ├── src/                      # main / app / route / data / tags + pages/ + components/
-│   ├── tests/build_util.rs       # 构建脚本纯逻辑的集成测试
-│   └── assets/                   # base.css + 每页一个 CSS（home/knowledge/games/projects/not_found）+ 站点图标（favicon.ico / favicon-32.png / apple-touch-icon-180.png / icon-192.png）
+├── webpage/                      # 站点工程（crate 根，勿改名）
+│   ├── Cargo.toml                # package.name = "webpage"；只有 build-dependencies + dev-dependencies
+│   ├── build.rs                  # 站点生成器：汇总内容源，渲染 dist/ 整站（页面 HTML + books/ + assets/）
+│   ├── build/util.rs             # 纯函数：转义 / 标识 / 页面模板 / 按钮注入 / defer_scripts
+│   ├── build/data.rs             # TOML 数据模型与读取、构建期排序
+│   ├── build/tags.rs             # 游戏 8 个标签（硬编码、已锁定）
+│   ├── ts/                       # TypeScript：filter.ts（纯函数）+ filter.test.ts + site.ts（DOM 入口）
+│   ├── tsconfig.json / package.json / package-lock.json
+│   ├── src/lib.rs                # 仅用于满足 Cargo「至少需要一个 target」
+│   ├── tests/build_util.rs       # 构建脚本纯逻辑（HTML 注入 / 页面模板）的集成测试
+│   ├── tests/build_data.rs       # 数据读取 / 排序 / 标签不变量的集成测试
+│   ├── assets/                   # base.css + 每页一个 CSS + site.js（npm run build 产物，gitignore）+ 站点图标
+│   └── dist/                     # build.rs 生成的整站产物（gitignore，CI 上传此目录）
 └── 任务清单.md
 ```
 
@@ -39,31 +43,38 @@ persona/
 
 | 目的 | 命令 |
 |---|---|
-| 类型检查（最快） | `cargo check --manifest-path webpage/Cargo.toml` |
-| 运行测试 | `cargo test --manifest-path webpage/Cargo.toml` |
-| 代码质量 | `cargo clippy --manifest-path webpage/Cargo.toml -- -D warnings` |
+| 前端依赖安装 | `cd webpage; npm ci` |
+| TS 类型检查 | `cd webpage; npm run typecheck`（`tsc --noEmit`） |
+| TS 打包（生成 assets/site.js） | `cd webpage; npm run build` |
+| TS 单测 | `cd webpage; npm test`（`node --test ts/*.test.ts`） |
+| Rust 类型检查（最快） | `cargo check --manifest-path webpage/Cargo.toml` |
+| Rust 测试 | `cargo test --manifest-path webpage/Cargo.toml` |
+| 代码质量 | `cargo clippy --manifest-path webpage/Cargo.toml --all-targets -- -D warnings` |
 | 格式化 | `cargo fmt --manifest-path webpage/Cargo.toml` |
-| 生产构建 | `cd webpage; dx build --release --platform web` |
-| 本地预览 | `uv run --no-project python -m http.server 8088 --directory webpage/target/dx/webpage/release/web/public` |
+| 生产构建（生成 dist/） | `cd webpage; npm run build; cargo build --release` |
+| 本地预览 | `uv run --no-project python -m http.server 8088 --directory webpage/dist` |
 
-本机没有 `python` / `py` / `node`，起静态服务必须用 `uv run --no-project python`。
-`dx build` / `dx serve` 会触发 `build.rs`，它需要 PATH 中有 `mdbook`（本地 MDbook v0.5.4，CI 由 `taiki-e/install-action` 安装 `mdbook@0.5.4`）。缺 `mdbook` 时仅告警、跳过 mdbook 书籍。
+本机没有 `python` / `py`，起静态服务必须用 `uv run --no-project python`；本机有 `node`（v26）/ `npm`（v11）。
+**顺序要求**：`npm run build` 必须在 `cargo build` 之前（`build.rs` 会把 `assets/site.js` 拷进 `dist/assets/`）。
+`cargo build` / `cargo test` 会触发 `build.rs`，它需要 PATH 中有 `mdbook`（本地 MDbook v0.5.4，CI 由 `taiki-e/install-action` 安装 `mdbook@0.5.4`）。缺 `mdbook` 时仅告警、跳过 mdbook 书籍。
 若书籍用了 ` ```mermaid ` 图表，`build.rs` 调 `mdbook build` 时还会拉起 `mdbook-mermaid` 预处理器，故本地也需 `mdbook-mermaid`（本地 v0.17.1，用 `mdbook-mermaid --version` 核对；CI 由 `taiki-e/install-action` 安装 `mdbook-mermaid@0.17.1`）。缺它时会让声明了 `[preprocessor.mermaid]` 的那本书构建失败（详见「关键约束」）。
 
 ## 内容管线（书籍 / 游戏）
 
 - 内容源在仓库根：`books/`（单篇 `.md`）、`mdbooks/`（mdbook 工程）、`games/`（一个游戏一个 `.toml`）、`projects/`（一个项目一个 `.toml`）
 - 两个书籍文件夹各有一个 `manifest.toml`，用 `[[book]]` 记录 `name` / `path` / `intro` /（可选）`id`
-- 游戏标签清单（8 个）**硬编码**在 `webpage/src/tags.rs` 的 `GAME_TAGS`；**`games/*.toml` 的 `tags` 必须取自它**
-- `webpage/build.rs` 在编译期：
-  - 用 `pulldown-cmark` 把 `books/*.md` 转成静态 HTML → `webpage/public/books/<id>.html`
-  - 调 `mdbook build --dest-dir` 把 mdbook 输出到 `webpage/public/books/<id>/`
+- 游戏标签清单（8 个）**硬编码**在 `webpage/build/tags.rs` 的 `GAME_TAGS`；**`games/*.toml` 的 `tags` 必须取自它**
+- `webpage/build.rs` 在编译期（生成 `webpage/dist/` 整站）：
+  - 用 `pulldown-cmark` 把 `books/*.md` 转成静态 HTML → `dist/books/<id>.html`
+  - 调 `mdbook build --dest-dir` 把 mdbook 输出到 `dist/books/<id>/`
   - 书名用图（` ```mermaid ` 代码块）时：构建期由 `mdbook-mermaid` 预处理器把 mermaid 代码块转成 `<pre class="mermaid">`，再由浏览器端 `mermaid.min.js` 渲染成图
-  - 给上述所有 HTML **注入右下角浮动导航按钮组「返回主页」「返回知识库」**（`build/util.rs` 的 `inject_nav_buttons`；知识库入口为哈希路由 `/#/knowledge`，主页为 `/`）
-  - 汇总成 `OUT_DIR/books.rs` / `OUT_DIR/games.rs` / `OUT_DIR/projects.rs`，由 `src/data.rs` 用 `include!` 引入
-  - `games.rs` 生成 `GAMES`（游戏条目）；标签清单硬编码在 `src/tags.rs`，合法性由测试 `test_game_tags_should_cover_all_games` 保证
-  - `projects.rs` 生成 `PROJECTS`（项目词条，字段 `name` / `purpose` / `url`；`url` 可为空表示不公开）
-- **静态资源如何进产物**：`Dioxus.toml` 的 `application.public_dir = "public"`（dx 默认值）。dx 会把 `webpage/public/` 整棵递归复制进站点根，**且不 hash 文件名 / 不改变相对结构**，因此 mdbook 内部相对链接与预先命名的资源（如 `css/general-xxxx.css`）都保持有效
+  - 给上述所有 HTML 在 **`<body>` 开标签之后**注入右下角浮动导航按钮组「返回主页」「返回知识库」（`build/util.rs` 的 `inject_nav_buttons`；知识库入口 `/knowledge/`，主页 `/`）。按钮必须紧跟 `<body>`，否则会被 mdbook 放在 body 末尾的同步脚本拖到最后才出现
+  - mdbook 产物还做两步后处理：给同步 `<script src>` 加 `defer`（`defer_scripts`）；对源码里**没有** ```` ```mermaid ```` 的书剥离 mermaid 脚本（`strip_script_tags_containing`，每页省约 775 KB gzip）
+  - 渲染 5 个页面：`dist/index.html`、`dist/knowledge/index.html`、`dist/games/index.html`、`dist/projects/index.html`、`dist/404.html`；条目**排序在构建期**完成（书名升序 / `release_date → name` / 项目名升序），并把搜索用的 `data-name`（小写）与 `data-tags`（`|` 分隔）写进 HTML
+  - 标签清单硬编码在 `build/tags.rs`（`GAME_TAGS`），合法性由 `tests/build_data.rs` 的 `test_game_tags_should_cover_all_games` 保证
+  - 把 `webpage/assets/` 整棵拷贝到 `dist/assets/`（含 `npm run build` 产出的 `site.js`）
+- **运行期只做显示/隐藏**：`ts/filter.ts` 实现关键字（trim + 小写 + 子串）与标签 OR 筛选；`ts/site.ts` 切换条目/空态的 `hidden`、更新计数与「?」浮层。排序与全量数据都在 HTML 里，无 wasm、无 JSON 请求
+- **静态资源引用**：页面里的 CSS/JS/图标一律用站点根绝对路径 `/assets/...`（`build.rs` 原样拷贝 `assets/`，不做文件名 hash）；`dist/404.html` 由 GitHub Pages 对未知路径返回
 - 页面对书籍的链接使用站点根绝对路径（`/books/<id>.html`、`/books/<id>/index.html`），点击即整页跳转到静态页
 
 
@@ -73,22 +84,22 @@ persona/
 
 - 一个游戏一个文件：`games/<id>.toml`（`<id>` 为 ASCII 短名）
 - 字段：`name`（必填）/ `platform` / `status` / `score`（10 分制）/ `release_date`（ISO `YYYY-MM-DD`）/ `rating`（文字，如 `PEGI 12`）/ `tags` / `review`；**没有 `played_at`**
-- 排序在运行期完成（`src/data.rs`）：游戏按 `release_date` → `name` 升序；知识库按 `name` 升序；项目按 `name` 升序（均为 Rust 字符串序）
-- `tags` 必须取自 `webpage/src/tags.rs` 硬编码的 8 个标签之一，**该 8 分类已锁定、不再新增**；更通俗的玩法分类（RTS、4X、战棋等）写进 `review`
+- 排序在构建期完成（`build/data.rs`）：游戏按 `release_date` → `name` 升序；知识库按 `name` 升序；项目按 `name` 升序（均为 Rust 字符串序）；运行期过滤由 `ts/filter.ts` 完成
+- `tags` 必须取自 `webpage/build/tags.rs` 硬编码的 8 个标签之一，**该 8 分类已锁定、不再新增**；更通俗的玩法分类（RTS、4X、战棋等）写进 `review`
 - 各标签含义见 `games/README.md`「樱井政博对 8 个标签的讲解」
-- 校验流程：`cargo test`（`test_game_tags_should_cover_all_games` 校验标签合法性）→ `clippy` / `fmt` → `dx build` → 本地预览 `#/games`
+- 校验流程：`cargo test`（`test_game_tags_should_cover_all_games` 校验标签合法性）→ `clippy` / `fmt` → `cd webpage; npm run build; cargo build --release` → 本地预览 `http://localhost:8088/games/`（服务目录 `webpage/dist`）
 
 
 ## 新增项目词条
 
-项目页（`#/projects`）列出一些自用的小项目，规则要点：
+项目页（`/projects/`）列出一些自用的小项目，规则要点：
 
 - 一个项目一个文件：`projects/<id>.toml`（`<id>` 为 ASCII 短名）
 - 字段：`name`（必填）/ `purpose`（用途，可为空）/ `url`（地址，**可为空**，为空表示不公开）
-- 运行期处理（`src/data.rs` 的 `search_projects`）：关键字为空列出全部，否则对**项目名**做大小写不敏感子串匹配；结果按**项目名**升序（Rust 字符串序）
-- 项目页对地址为空的词条以灰色「地址不公开」占位（见 `src/pages/projects.rs`）；非空地址渲染为新标签页外链
+- 构建期排序（`build/data.rs` 的 `sort_projects`，按项目名升序）；运行期过滤在 `ts/filter.ts` 的 `matchesQuery`：关键字为空列出全部，否则对**项目名**做大小写不敏感子串匹配
+- 项目页对地址为空的词条以灰色「地址不公开」占位（见 `build/util.rs` 的 `projects_page`）；非空地址渲染为新标签页外链
 - 字段与示例见 `projects/README.md`
-- 校验流程：`cargo test`（`src/data.rs` 的 `search_projects` 用例）→ `clippy` / `fmt` → `dx build` → 本地预览 `#/projects`
+- 校验流程：`cargo test`（`tests/build_data.rs` 的 `sort_projects` 用例）→ `clippy` / `fmt` → `npm run build; cargo build --release` → 本地预览 `/projects/`（服务目录 `webpage/dist`）
 
 
 ## 新增政策文件（外部文件转写）
@@ -117,50 +128,49 @@ persona/
   - 在书目录生成 `mermaid.min.js` / `mermaid-init.js`（**生成物，已 gitignore、不入库**）
 - 两处必须都有 `mdbook-mermaid`：
   - **本地**：`cargo install mdbook-mermaid`（本机 0.17.1，用 `mdbook-mermaid --version` 核对）；本地构建前若缺这两个 js，重新跑一次 `mdbook-mermaid install mdbooks/<书名>` 生成即可
-  - **CI**：`.github/workflows/deploy.yml` 装 `mdbook-mermaid@0.17.1`，并在 `dx build` 前对每本声明了 `[preprocessor.mermaid]` 的书运行 `mdbook-mermaid install` 重新生成 js（因 js 不入库）
+  - **CI**：`.github/workflows/deploy.yml` 装 `mdbook-mermaid@0.17.1`，并在 `cargo build` 前对每本声明了 `[preprocessor.mermaid]` 的书运行 `mdbook-mermaid install` 重新生成 js（因 js 不入库）
 - 深浅色主题跟随由 `mermaid-init.js` 处理，无需改动；新增用图的书无需改 CI（CI 按 `book.toml` 自动识别）
-- 校验：`mdbook build mdbooks/<书名> --dest-dir <临时目录>` 或整站 `dx build`，打开对应页看是否出图
+- 校验：`mdbook build mdbooks/<书名> --dest-dir <临时目录>` 或整站 `cargo build --release`，打开对应页看是否出图
 
 
 ## 构建与部署流水线
 
 - 工作流：`.github/workflows/deploy.yml`，`push main` 或手动 `workflow_dispatch` 触发
-- 步骤：checkout → 装 wasm32 工具链 → `Swatinem/rust-cache` → `taiki-e/install-action` 装 `dioxus-cli@0.7.10` → `taiki-e/install-action` 装 `mdbook@0.5.4` → `taiki-e/install-action` 装 `mdbook-mermaid@0.17.1` → 对声明 `[preprocessor.mermaid]` 的书运行 `mdbook-mermaid install` 重新生成 `mermaid.min.js` / `mermaid-init.js` → `dx build --release --platform web` → `configure-pages` → `upload-pages-artifact` → `deploy-pages`
-- **产物路径（硬编码在 CI 中）**：`webpage/target/dx/webpage/release/web/public`
-  其中的 `webpage` 来自 `Cargo.toml` 的 `package.name`。**重命名 crate 必须同步修改 `deploy.yml` 的 `path`。**
+- 步骤：checkout → `actions/setup-node@v4`（Node 24，缓存 npm）→ `npm ci` → `npm run build` + `npm test` → 装 Rust 工具链（不再需要 wasm32）→ `Swatinem/rust-cache` → 装 `mdbook@0.5.4` → 装 `mdbook-mermaid@0.17.1` → 对声明 `[preprocessor.mermaid]` 的书运行 `mdbook-mermaid install` 重新生成 `mermaid.min.js` / `mermaid-init.js` → `cargo build --release`（触发 `build.rs` 生成 `dist/`）→ `cargo test` → `configure-pages` → `upload-pages-artifact`（`path: webpage/dist`）→ `deploy-pages`
+- **产物路径（硬编码在 CI 中）**：`webpage/dist`（由 `build.rs` 清空后重建）
 - 仓库 `Settings → Pages → Source` 必须为 **GitHub Actions**
-- 实测（本仓库 ubuntu-latest）：
-  - 首次（无缓存）：全程约 80 秒，其中 `dx build` 48s
-  - 缓存命中（`Swatinem/rust-cache`）：全程约 53 秒，其中 `dx build` 15s；装 `dx` 约 2s
+- 首屏传输实测（2026-12，本机 → GitHub Pages 日本节点）：首页 `index.html` 约 1 KB + 2 个 CSS；旧 Dioxus 版为 wasm 2.13 MB（gzip 560 KB）+ JS 14 KB，无缓存设备首访耗时 20 s 级
 
 ## 关键约束 / 已踩过的坑
 
-1. **不要给 `Dioxus.toml` 加 `base_path`**。本站是用户根站点（`<user>.github.io`），默认 `"."` 时资源路径为 `/./assets/...`，线上已验证可用；设置反而会 404。
-2. **不要用本地构建的资源 hash 去探测线上文件**。同一份源码在本地与 CI 生成的 `-dxh<hash>` 不同（实测本地 JS `webpage-dxh66d666ec6ba235e.js`，线上 `webpage-dxh9cd97115aeea9ed.js`）；但 CI 多次构建之间是可复现的。核对线上资源应从线上的 `index.html` → JS → wasm 逐层解析实际文件名（CSS / 图标的名字只存在于 wasm 二进制内）。
+1. **资源引用一律用站点根绝对路径**（`/assets/base.css`、`/assets/site.js`、`/books/<id>.html`）。`build.rs` 原样拷贝 `assets/` 到 `dist/assets/`，不做文件名 hash；页面位于 `/knowledge/index.html` 等子目录，只能用绝对路径。
+2. **GitHub Pages 的 `Cache-Control` 固定为 `max-age=600`（实测 html / js / wasm 都是）**，无法自定义。也就是说「有缓存」只有 10 分钟有效期；首访快不快取决于产物体积——这正是本站从 Dioxus(wasm) 改为纯静态 HTML 的原因。
 3. **`webpage/` 目录内不允许存在 `.git`**。它历史上是一个嵌套仓库，会被当作 gitlink（submodule），导致 CI checkout 后目录为空、构建失败；已删除，不要重新 `git init`。
-4. Dioxus 资源引用一律使用绝对路径：`asset!("/assets/xxx.css")`。
+4. **不要再引入前端框架 / wasm**。三个内页只有搜索、标签筛选、计数与「?」浮层，全部在 `ts/site.ts`（约 150 行）里，打成 3 KB 的 `site.js`；首页不引任何 JS。
 5. Windows 下不要依赖 `cd dir && cargo ...` 前缀（中文路径会导致 `cd` 失效），统一用 `--manifest-path` 或绝对路径。
-6. **不要给 `Dioxus.toml` 的 `application.public_dir` 设成 `assets/` 或相对站点根的路径以外的值**：`public_dir` 目录会被整棵复制到站点根，且**不做 hash**。构建期生成的书籍静态页必须放这里，才能既保留 mdbook 的文件名又让相对链接生效。
-7. `webpage/public/` 是**生成物**（已在 `.gitignore` 中忽略），不要手工放文件进去（会被 `build.rs` 的清理逻辑覆盖 `public/books/`）。
+6. **`build.rs` 会先 `remove_dir_all(dist)` 再整站重建**：`webpage/dist/` 是纯生成物（已 gitignore），不要手工放文件进去。
+7. `webpage/assets/site.js` 是 `npm run build` 的产物（已 gitignore、不入库）；CI 与本地都必须先 `npm run build` 再 `cargo build`（否则 `build.rs` 会 `cargo:warning` 提示缺 site.js）。
 8. 内容清单 `books/manifest.toml` / `mdbooks/manifest.toml` 的 `id` 建议显式给出 ASCII 短名：中文文件名自动推导出的别名不稳定，会导致线上 URL 变化。
-9. **新增 / 修改游戏条目时，`tags` 只能取 `webpage/src/tags.rs` 硬编码的 8 个标签，禁止自造标签。** 该 8 分类**已锁定，不再新增**——更通俗的玩法分类（RTS、4X、战棋等）写进 `review` 正文。合法性由 `src/tags.rs` 的测试 `test_game_tags_should_cover_all_games` 保证。
-10. **mdbook 用图（Mermaid）的两个前置条件都要满足**：① `mdbook-mermaid` 预处理器在 PATH；② 书目录下有 `mermaid.min.js` / `mermaid-init.js`（`mdbook-mermaid install` 的生成物，已 gitignore、**不入库**）。缺①时，声明了 `[preprocessor.mermaid]` 的书会被 mdbook 以**报错**中断（除非加 `optional = true` 降级为告警，但那样图不渲染），进而被 `build.rs` 跳过、该书整本不上线；缺②时 `additional-js` 找不到文件同样构建失败。故本地克隆后需 `cargo install mdbook-mermaid` 并跑一次 `mdbook-mermaid install mdbooks/<书名>`；CI 已自动安装并在构建前重新生成 js。`mdbook-mermaid` 版本需与本地一致（0.17.1），生成的 js 与版本绑定。
+9. **新增 / 修改游戏条目时，`tags` 只能取 `webpage/build/tags.rs` 硬编码的 8 个标签，禁止自造标签。** 该 8 分类**已锁定，不再新增**——更通俗的玩法分类（RTS、4X、战棋等）写进 `review` 正文。合法性由 `tests/build_data.rs` 的测试 `test_game_tags_should_cover_all_games` 保证。
+10. **mdbook 用图（Mermaid）的两个前置条件都要满足**：① `mdbook-mermaid` 预处理器在 PATH；② 书目录下有 `mermaid.min.js` / `mermaid-init.js`（`mdbook-mermaid install` 的生成物，已 gitignore、**不入库**）。缺①时，声明了 `[preprocessor.mermaid]` 的书会被 mdbook 以**报错**中断（除非加 `optional = true` 降级为告警，但那样图不渲染），进而被 `build.rs` 跳过、该书整本不上线；缺②时 `additional-js` 找不到文件同样构建失败。故本地克隆后需 `cargo install mdbook-mermaid` 并跑一次 `mdbook-mermaid install mdbooks/<书名>`；CI 已自动安装并在构建前重新生成 js。`mdbook-mermaid` 版本需与本地一致（0.17.1），生成的 js 与版本绑定。另：`build.rs` 只为源码里出现 ```` ```mermaid ```` 的书保留 mermaid 脚本，其余书会剥离（每页省约 775 KB gzip）。
 
 ## 编码规范
 
 遵循 `.agents/skills/rustweb/` 下的规范（可用 `rustweb` skill 加载）：
 
 - 中文注释；内部注释说明**为什么**；公开项写文档注释；文档注释中 `<xxx>` 之类内容用反引号包裹，避免 rustdoc 告警
-- 模块单一职责，按功能拆分，公用逻辑下沉到独立模块
-- 依赖一律用 `cargo add` 添加，不手改 `Cargo.toml`
-- 单元测试与源码同目录（`#[cfg(test)]`），命名 `test_<模块>_should_<预期行为>`，覆盖 happy path / 边界 / 错误路径
-- Dioxus 0.7：hook 只能在组件函数体顶层调用，禁止在闭包内调用；RSX `for` 循环体内不能写 `let`；元素属性 `type` 写作 `r#type`
+- 模块单一职责，按功能拆分，公用逻辑下沉到独立模块（`build/util.rs` 纯函数可被 `tests/` 用 `#[path]` 复用测试）
+- Rust 依赖一律用 `cargo add` 添加（`build-dependencies` / `--dev`）；npm 依赖用 `npm install --save-dev`，不手改清单
+- Rust 单测放 `webpage/tests/`（集成测试），命名 `test_<模块>_should_<预期行为>`；TS 单测在 `ts/filter.test.ts`（`node:test`），用中文测试名
+- TypeScript `strict` 打开（`tsconfig.json`）；`ts/` 里 import 带 `.ts` 扩展名（Node 原生跑 .ts 的要求，esbuild 同样能解析）
+- `build.rs` 的 HTML 拼接一律经 `escape_html`；搜索 / 筛选语义只能有一份（`ts/filter.ts`），不要在 `site.ts` 里另写一遍
 
 ## 开发流程
 
-1. `cargo check` 快速验证类型
-2. 编写 / 更新测试并 `cargo test`
-3. `cargo clippy -- -D warnings` 清零告警
-4. `dx build --release --platform web` 本地生产构建
-5. 必要时用 `uv run --no-project python -m http.server 8088` 起服务人工验证
-6. `git push origin main`，确认 Actions 绿色且线上可访问
+1. 改 TS 时：`cd webpage; npm run typecheck`（`tsc --noEmit`）→ `npm test`
+2. `cargo check --manifest-path webpage/Cargo.toml` 快速验证类型
+3. 编写 / 更新测试并 `cargo test --manifest-path webpage/Cargo.toml`
+4. `cargo clippy --manifest-path webpage/Cargo.toml --all-targets -- -D warnings` 清零告警
+5. `cd webpage; npm run build; cargo build --release` 生成本地站点（`webpage/dist/`）
+6. `uv run --no-project python -m http.server 8088 --directory webpage/dist` 起服务人工验证
+7. `git push origin main`，确认 Actions 绿色且线上可访问

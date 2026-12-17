@@ -1,4 +1,4 @@
-name: Deploy Dioxus site to GitHub Pages
+name: Deploy static site to GitHub Pages
 
 on:
   push:
@@ -19,27 +19,35 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        # Dioxus 应用位于仓库根下的 webpage/ 子目录
+        # 站点工程位于仓库根下的 webpage/ 子目录
         working-directory: webpage
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install Rust (wasm32)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          targets: wasm32-unknown-unknown
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: webpage/package-lock.json
+
+      - name: Install frontend deps
+        run: npm ci
+
+      # 先产出 assets/site.js（esbuild 打包 ts/site.ts），build.rs 随后会把它拷进 dist/assets/
+      - name: Type-check, bundle and test TypeScript
+        run: |
+          npm run build
+          npm test
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: webpage -> target
-
-      # dx 会自动下载 wasm-bindgen / wasm-opt / esbuild / tailwindcss，无需额外步骤
-      - name: Install Dioxus CLI
-        uses: taiki-e/install-action@v2
-        with:
-          tool: dioxus-cli@0.7.10
 
       # build.rs 会调用 mdbook 构建 mdbooks/ 下的书籍（本地已安装；CI 需显式安装）
       # 版本需与本地保持一致，避免产物差异
@@ -65,8 +73,12 @@ jobs:
             fi
           done
 
-      - name: Build web app
-        run: dx build --release --platform web
+      # cargo build 触发 build.rs：渲染页面 HTML 到 dist/，跑 mdbook，并把 assets/ 拷进 dist/assets/
+      - name: Build site (build.rs)
+        run: cargo build --release
+
+      - name: Run Rust tests
+        run: cargo test
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
@@ -74,8 +86,8 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          # dx build 产物固定路径：target/dx/<bin名>/release/web/public
-          path: webpage/target/dx/webpage/release/web/public
+          # build.rs 固定输出目录
+          path: webpage/dist
 
   deploy:
     needs: build

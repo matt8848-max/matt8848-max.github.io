@@ -225,6 +225,9 @@ let row = sqlx::query("SELECT name FROM entries WHERE id = ?")
 
 ## Dioxus UI 框架
 
+> 注：本仓库已改为**纯静态 HTML + TypeScript**（`build.rs` + esbuild），不再使用 Dioxus；
+> 本节仅作历史知识参考（Dioxus 0.7 的 RSX / hooks 用法、`dx` CLI）。
+
 dioxus-cli v0.7.9 — Dioxus 官方 CLI 工具，用于创建、开发、打包 Dioxus 应用。
 
 ```bash

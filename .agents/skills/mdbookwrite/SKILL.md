@@ -5,7 +5,7 @@ description: 编写与修改本仓库 mdbooks/ 下 mdbook 工程里的 Markdown 
 
 # mdbookwrite —— 编写单个 mdbook 文件
 
-指导 AI 在本项目（个人静态主页，Rust + Dioxus）里编写 / 修改 `mdbooks/` 下 mdbook 工程的 Markdown 章节。
+指导 AI 在本项目（个人静态主页：Rust build.rs 生成纯静态 HTML + TypeScript 交互）里编写 / 修改 `mdbooks/` 下 mdbook 工程的 Markdown 章节。
 
 ## 何时使用
 
@@ -259,7 +259,7 @@ mdbook build mdbooks/<书名> --dest-dir <临时目录>
 - 本地 / CI 的 mdbook 版本均为 **v0.5.4**（用 `mdbook --version` 核对）；`mdbook-mermaid` 均为 **0.17.1**（用 `mdbook-mermaid --version` 核对）。
 - 校验用 `mdbook test mdbooks/<书名>`：它会编译所有 rust 代码块（含隐藏行），能跑通说明示例代码可用（mermaid 代码块不参与编译）。
 - 站点集成由 `webpage/build.rs` 的 `run_mdbook()` 完成：调用 `mdbook build <book_dir> --dest-dir public/books/<id>`，再给产物 HTML 注入「返回主页 / 返回知识库」按钮。
-- 整站预览：`cd webpage; dx build --release --platform web`，产物在 `target/dx/webpage/release/web/public/books/<id>/`，打开 `#/knowledge` 看知识库卡片。
+- 整站预览：`cd webpage; npm run build; cargo build --release`，产物在 `webpage/dist/books/<id>/`，打开 `/knowledge/` 看知识库卡片。
 - `mdbook` 不在 PATH 时，`build.rs` 仅告警并跳过 mdbook 书籍；但若某本书声明了 `[preprocessor.mermaid]` 而 `mdbook-mermaid` 不在 PATH，该书会构建失败并被跳过（详见「图表（Mermaid）」）。
 - 用图的书若报 `additional-js` 找不到文件，先重跑 `mdbook-mermaid install mdbooks/<书名>` 生成 js 再构建。
 
@@ -292,7 +292,7 @@ intro = "一句话简介"
 2. **忘登记 SUMMARY**：新章节不会出现在目录里。
 3. **`book/` 是产物目录**：已 gitignore，勿提交，也勿手工改其中文件。
 4. **`#AI` 标记**：处理完即删除，不要留在成品里。
-5. **改了 `book.toml` / 章节后**：重新 `dx build`（会重新调用 mdbook）。
+5. **改了 `book.toml` / 章节后**：重新 `cargo build`（触发 `build.rs` 重新调用 mdbook）。
 6. **Mermaid 生成物别提交**：`mermaid.min.js` / `mermaid-init.js` 是 `mdbook-mermaid install` 的生成物，已在书目录 `.gitignore` 忽略；本地缺了就重跑 `install`，CI 会自动生成。
 7. **用图的书别漏装预处理器**：`mdbook-mermaid` 不在 PATH 时，声明 `[preprocessor.mermaid]` 的书会被 mdbook 报错中断、整本不上线（除非 `optional = true`，但那样图不渲染）。本机用 `cargo install mdbook-mermaid`（0.17.1）。
 8. **Mermaid 围栏语言写对**：必须是 ` ```mermaid `，写成 ` ``` ` 或 ` ```text ` 都只会显示成代码块，不会被渲染成图。
