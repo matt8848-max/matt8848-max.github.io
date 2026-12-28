@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/sims-4.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "模拟人生4"
+platform = "PC"
+year = 2014
+priority = "覆盖列表"
+play_status = "浅尝"
+score = 9
+one_line_observation = "还算好玩，反正我表妹上头了。"
+cover_only = true

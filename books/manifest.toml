@@ -19,6 +19,12 @@ id = "mental-omega-3"
 intro = "在 Steam / EA 版红警2（尤里的复仇）基础上安装并游玩《心灵终结3》的完整步骤。"
 
 [[book]]
+name = "用 6000 力扣积分换的力扣 T 恤"
+path = "力扣T恤兑换记录.md"
+id = "leetcode-tshirt"
+intro = "用 6000 积分兑换力扣 T 恤的记录：兑换截图与实物照片。"
+
+[[book]]
 name = "游戏王MD关于效果发动、执行的检查"
 path = "游戏王MD关于效果发动、执行的检查.md"
 id = "yugioh-md-effect-checks"

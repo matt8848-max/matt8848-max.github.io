@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/ff10.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "最终幻想10"
+platform = "PC"
+year = 2016
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "剧情可以，战斗系统也可以——可以在战斗中随时换人这套思路，后来被米哈游的《崩坏：星穹铁道》拿去了。麻烦的是终极武器和词典的获取：关键道具被绑在小游戏上，那个小游戏纯屎。现代玩家想获得完整体验，推荐先准备一个全词典 + 全终极武器材料的存档。已通关。"
+cover_only = true

@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/slay-the-spire.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "杀戮尖塔"
+platform = "PC（Steam）"
+year = 2019
+priority = "覆盖列表"
+play_status = "浅尝"
+score = 9
+one_line_observation = "优秀的卡牌 Roguelike，有一定策略性：牌组、遗物、路线三者互相牵制，构筑成型的那一下很爽。游戏本身 9 分，不过开发商（Mega Crit）那边有点一言难尽。Steam 2019 年 1 月 23 日，PEGI 7。"
+cover_only = true

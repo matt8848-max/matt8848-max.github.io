@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/plants-vs-zombies.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "植物大战僵尸 1代"
+platform = "PC / Android"
+year = 2009
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "来自宝开的经典休闲游戏（塔防）。难度不高，但先种什么、哪一路先补，还是有一定策略。PC 版与安卓版均已通关，10 分。"
+cover_only = true

@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/ff-pixel-remaster-2.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "最终幻想2 像素复刻版"
+platform = "Nintendo Switch"
+year = 2023
+priority = "覆盖列表"
+play_status = "已通关"
+score = 8
+one_line_observation = "像素复刻版的第 2 代，以「用得多就成长」的熟练度系统为特色，剧情驱动。确实经典，值得一玩。已通关，还做完了全图鉴收集。8 分。"
+cover_only = true

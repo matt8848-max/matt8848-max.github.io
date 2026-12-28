@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/this-war-of-mine.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "这是我的战争"
+platform = "PC"
+year = 2014
+priority = "覆盖列表"
+play_status = "已通关"
+score = 8
+one_line_observation = "游戏一般般。其实你只要知道了所有要素，能直接从开局规划到结束。"
+cover_only = true

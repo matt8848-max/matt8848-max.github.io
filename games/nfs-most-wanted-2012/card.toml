@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/nfs-most-wanted-2012.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "极品飞车17：最高通缉"
+platform = "Windows PC / PlayStation 3 / PS Vita / Xbox 360"
+year = 2012
+priority = "覆盖列表"
+play_status = "已通关"
+score = 7
+one_line_observation = "街车太多、动画太长，操作延迟明显，而且没有剧情。已通关。评级取自 ESRB（Everyone 10+，含酒精引用、恶作剧与暴力要素）。"
+cover_only = true

@@ -1,17 +1,16 @@
-//! `build/data.rs`（数据模型、TOML 读取、构建期排序）与 `build/tags.rs`（标签清单）的集成测试。
+//! `build/data.rs`（数据模型、TOML 读取、构建期排序）的集成测试。
 //!
-//! 与旧前端 `src/data.rs` / `src/tags.rs` 的测试对应：运行期「是否显示」（关键字 /
-//! 标签 OR 筛选）已迁到 TypeScript（`ts/filter.test.ts`），这里保留**排序**、
-//! **meta 行拼接**与**标签不变量**的检查。
+//! 运行期「是否显示」（关键字 / facet 筛选）已迁到 TypeScript（`ts/filter.test.ts`），
+//! 这里覆盖**排序**、**折叠态文案拼接**、**hours_band 解析**与**游戏卡片读取的不变量**。
 
 #[path = "../build/data.rs"]
 mod data;
-#[path = "../build/tags.rs"]
-mod tags;
 
 use std::path::{Path, PathBuf};
 
-use data::{BookEntry, GameEntry, ProjectEntry};
+use data::{
+    BookEntry, GameEntry, HoursBand, HoursBandValue, PlayStatus, Priority, ProjectEntry, RoleFit,
+};
 
 /// 仓库根目录（`webpage/` 的上一级）。
 fn repo_root() -> PathBuf {
@@ -19,6 +18,15 @@ fn repo_root() -> PathBuf {
         .parent()
         .expect("repo root")
         .to_path_buf()
+}
+
+/// 唯一的临时目录（进程号 + 名称）；先清空再建，避免上次残留影响断言。
+fn temp_dir(name: &str) -> PathBuf {
+    let dir =
+        std::env::temp_dir().join(format!("webpage-build-data-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
 }
 
 /// 构造一条测试用书籍（只关心名称）。
@@ -40,26 +48,13 @@ fn project(name: &str) -> ProjectEntry {
     }
 }
 
-/// 构造一条测试用游戏（只关心名称与发行日期）。
-fn game(name: &str, release_date: &str) -> GameEntry {
+/// 构造一条测试用游戏卡片：只填名称与 id，其余字段留空（对应保守迁移后的最小卡片）。
+fn game(name: &str) -> GameEntry {
     GameEntry {
+        id: format!("id-{name}"),
         name: name.to_string(),
-        platform: String::new(),
-        status: String::new(),
-        score: None,
-        release_date: release_date.to_string(),
-        rating: String::new(),
-        tags: Vec::new(),
-        review: String::new(),
+        ..GameEntry::default()
     }
-}
-
-/// 构造一条只带 platform / status 的测试游戏，其余字段留空。
-fn game_with(platform: &str, status: &str) -> GameEntry {
-    let mut entry = game("测试游戏", "");
-    entry.platform = platform.to_string();
-    entry.status = status.to_string();
-    entry
 }
 
 /// 书籍结果应按书名的 Rust 字符串序（UTF-8 字节序）升序排列。
@@ -71,22 +66,6 @@ fn test_sort_books_should_sort_by_name() {
     data::sort_books(&mut books);
     let names: Vec<&str> = books.iter().map(|b| b.name.as_str()).collect();
     assert_eq!(names, vec!["Rust 实战", "Rust 程序设计", "算法"]);
-}
-
-/// 游戏应先按发行日期升序；日期相同时再按名称（Rust 字符串序）升序。
-#[test]
-fn test_sort_games_should_sort_by_release_date_then_name() {
-    let mut games = vec![
-        game("Celeste", "2018-01-25"),
-        game("Rhythm Heaven", "2008-07-31"),
-        // 与 Celeste 同发行日，用于验证「日期相同再按名称」的次级排序
-        game("混合类型", "2018-01-25"),
-    ];
-    data::sort_games(&mut games);
-    let names: Vec<&str> = games.iter().map(|g| g.name.as_str()).collect();
-    // Rhythm Heaven(2008) 最早；Celeste 与「混合类型」同为 2018-01-25，
-    // 按名称 `'C'`(U+0043) < `'混'`(U+6DF7) 排序
-    assert_eq!(names, vec!["Rhythm Heaven", "Celeste", "混合类型"]);
 }
 
 /// 项目结果应按名称的 Rust 字符串序（UTF-8 字节序）升序排列。
@@ -104,88 +83,270 @@ fn test_sort_projects_should_sort_by_name() {
     assert_eq!(names, vec!["Ledger App", "简历管理工具", "记账工具"]);
 }
 
-/// 两个字段都非空时，meta 行应以 ` · ` 连接。
+/// 游戏排序：`priority` → `role_fit`（取最靠前的岗位，未填排最后）→ `hours_band`
+/// （时长多的在前，未填排最后）→ `name`。
 #[test]
-fn test_game_meta_should_join_present_fields() {
+fn test_sort_games_should_sort_by_priority_role_hours_then_name() {
+    let mut cover_no_role = game("覆盖-无岗位");
+    cover_no_role.priority = Priority::Cover;
+
+    let mut cover_role = game("覆盖-有岗位");
+    cover_role.priority = Priority::Cover;
+    cover_role.role_fit = vec![RoleFit::Level];
+
+    let mut extra = game("补充案例");
+    extra.priority = Priority::Extra;
+
+    let mut main = game("主拆解");
+    main.priority = Priority::Main;
+
+    let mut same_role_short = game("同岗位-短时长");
+    same_role_short.priority = Priority::Extra;
+    same_role_short.role_fit = vec![RoleFit::System];
+    same_role_short.hours_band = Some(HoursBandValue {
+        band: HoursBand::Under20,
+        estimated: false,
+    });
+
+    let mut same_role_long = game("同岗位-长时长");
+    same_role_long.priority = Priority::Extra;
+    same_role_long.role_fit = vec![RoleFit::System];
+    same_role_long.hours_band = Some(HoursBandValue {
+        band: HoursBand::Over500,
+        estimated: false,
+    });
+
+    let mut games = vec![
+        cover_no_role,
+        cover_role,
+        extra,
+        main,
+        same_role_short,
+        same_role_long,
+    ];
+    data::sort_games(&mut games);
+    let names: Vec<&str> = games.iter().map(|g| g.name.as_str()).collect();
     assert_eq!(
-        game_with("PC", "已通关").meta_line().as_deref(),
-        Some("PC · 已通关")
+        names,
+        vec![
+            "主拆解",
+            "同岗位-长时长",
+            "同岗位-短时长",
+            "补充案例",
+            "覆盖-有岗位",
+            "覆盖-无岗位",
+        ]
     );
 }
 
-/// 缺失的字段应被跳过，不产生多余分隔符。
+/// 评分不参与排序：10 分的覆盖项仍然排在 1 分的主拆解后面。
 #[test]
-fn test_game_meta_should_skip_empty_fields() {
-    assert_eq!(game_with("PC", "").meta_line().as_deref(), Some("PC"));
+fn test_sort_games_should_ignore_score() {
+    let mut main_low = game("主拆解-低分");
+    main_low.priority = Priority::Main;
+    main_low.score = Some(1.0);
+
+    let mut cover_high = game("覆盖-高分");
+    cover_high.priority = Priority::Cover;
+    cover_high.score = Some(10.0);
+
+    let mut games = vec![cover_high, main_low];
+    data::sort_games(&mut games);
+    assert_eq!(games[0].name, "主拆解-低分");
+}
+
+/// 折叠态一行：岗位 · 状态 · 时长 · 完成度，空项跳过。
+#[test]
+fn test_game_folded_meta_should_join_present_fields() {
+    let mut entry = game("群星");
+    entry.role_fit = vec![RoleFit::System, RoleFit::Level];
+    entry.play_status = Some(PlayStatus::Ongoing);
+    entry.hours_band = Some(HoursBandValue {
+        band: HoursBand::Over500,
+        estimated: true,
+    });
+    entry.completion = "主线通关".to_string();
     assert_eq!(
-        game_with("", "已通关").meta_line().as_deref(),
-        Some("已通关")
+        entry.folded_meta().as_deref(),
+        Some("系统/数值/技术策划、关卡/战斗 · 进行中 · 500h+（估） · 主线通关")
     );
 }
 
-/// 全部字段都为空时应返回 `None`，让页面整行不渲染。
+/// 只有部分字段时不应出现多余的分隔符。
 #[test]
-fn test_game_meta_should_be_none_when_all_empty() {
-    assert_eq!(game_with("", "").meta_line(), None);
+fn test_game_folded_meta_should_skip_empty_fields() {
+    let mut entry = game("极简卡片");
+    entry.play_status = Some(PlayStatus::Tasted);
+    assert_eq!(entry.folded_meta().as_deref(), Some("浅尝"));
 }
 
-/// 发行日期（ISO 文本）与评级（文字）也应并入 meta 行。
+/// 全空时返回 `None`，页面据此整行不渲染（保守迁移的卡片就可能这样）。
 #[test]
-fn test_game_meta_should_include_release_date_and_rating() {
-    let mut entry = game_with("PC", "已通关");
-    entry.release_date = "2000-09-28".to_string();
-    entry.rating = "PEGI 12".to_string();
-    assert_eq!(
-        entry.meta_line().as_deref(),
-        Some("PC · 已通关 · 2000-09-28 · PEGI 12")
-    );
+fn test_game_folded_meta_should_be_none_when_all_empty() {
+    assert_eq!(game("空卡片").folded_meta(), None);
 }
 
-/// 标签数量与唯一性：恰好 8 个，且英文原名两两互不重复。
+/// 四档时长都能解析，且各种连字符写法等价（手写 TOML 常把 en dash 打成 `-`）。
 #[test]
-fn test_game_tags_should_be_unique() {
-    assert_eq!(tags::GAME_TAGS.len(), 8, "标签分类应锁定为 8 个");
-    for (i, tag) in tags::GAME_TAGS.iter().enumerate() {
-        let duplicated = tags::GAME_TAGS
-            .iter()
-            .skip(i + 1)
-            .any(|other| other.name == tag.name);
-        assert!(!duplicated, "标签「{}」重复登记", tag.name);
+fn test_parse_hours_band_should_accept_every_band_and_dash() {
+    let cases = [
+        ("<20h", HoursBand::Under20),
+        ("20–100h", HoursBand::From20To100),
+        ("20-100h", HoursBand::From20To100),
+        ("100–500h", HoursBand::From100To500),
+        ("500h+", HoursBand::Over500),
+    ];
+    for (raw, expected) in cases {
+        let parsed = data::parse_hours_band(raw).expect("应能解析");
+        assert_eq!(parsed.band, expected, "解析 {raw} 的档位不对");
+        assert!(!parsed.estimated, "{raw} 不该被标成估算");
     }
 }
 
-/// 每个游戏文件里出现的标签都必须来自本清单。
-///
-/// 若某个 `games/<id>.toml` 写了清单外的标签，`cargo test` 会直接失败。
+/// `（估）` 后缀：档位照常解析，同时标记为估算（页面显示成「500h+（估）」）。
 #[test]
-fn test_game_tags_should_cover_all_games() {
+fn test_parse_hours_band_should_mark_estimated_suffix() {
+    let full_width = data::parse_hours_band("500h+（估）").expect("应能解析");
+    assert_eq!(full_width.band, HoursBand::Over500);
+    assert!(full_width.estimated);
+
+    let half_width = data::parse_hours_band("20-100h(估)").expect("应能解析");
+    assert_eq!(half_width.band, HoursBand::From20To100);
+    assert!(half_width.estimated);
+}
+
+/// 非法档位必须报错，错误信息要带字段名与合法取值，方便手写 TOML 时对照改。
+#[test]
+fn test_parse_hours_band_should_reject_unknown_values() {
+    for raw in ["", "很多小时", "100h", "20~100h", "估"] {
+        let err = data::parse_hours_band(raw).expect_err("应报错");
+        assert!(err.contains("hours_band"), "错误信息应指明字段：{err}");
+    }
+}
+
+/// 优先级为「覆盖列表」时自动按覆盖项处理（弱化、不展开），不要求显式写 `cover_only`。
+#[test]
+fn test_game_should_be_cover_only_by_priority_or_flag() {
+    let mut cover = game("覆盖项");
+    cover.priority = Priority::Cover;
+    assert!(cover.is_cover_only());
+
+    let mut main = game("主拆解");
+    main.priority = Priority::Main;
+    assert!(!main.is_cover_only());
+
+    let mut main_flag = game("主拆解但标覆盖");
+    main_flag.priority = Priority::Main;
+    main_flag.cover_only = true;
+    assert!(main_flag.is_cover_only());
+}
+
+/// 目录布局：`games/<id>/card.toml`，`<id>` 由目录名注入；根目录下的文档不参与读取。
+#[test]
+fn test_load_games_should_read_card_toml_and_inject_id() {
+    let dir = temp_dir("games-load");
+    let game_dir = dir.join("sample-game");
+    std::fs::create_dir_all(&game_dir).unwrap();
+    std::fs::write(
+        game_dir.join("card.toml"),
+        r#"
+name = "示例游戏"
+name_en = "Sample Game"
+platform = "PC"
+year = 2016
+mechanism_tags = ["复杂系统耦合", "资源循环"]
+role_fit = ["系统/数值/技术策划"]
+priority = "主拆解"
+play_status = "进行中"
+hours_band = "500h+（估）"
+completion = "主线通关"
+difficulty_mode = "普通"
+score = 9.5
+one_line_observation = "观察"
+limitation = "限制"
+notes = "长文\n\n- 一\n- 二"
+honesty_note = "仅玩 mod 未制作"
+evidence_links = ["成就截图|img/a.png"]
+has_breakdown = true
+interview_points = ["点1", "点2", "点3"]
+cover_only = false
+cover = "cover.jpg"
+"#,
+    )
+    .unwrap();
+    // 根目录下的文档不该被当成游戏目录
+    std::fs::write(dir.join("README.md"), "# 说明").unwrap();
+
+    let mut warnings = Vec::new();
+    let games = data::load_games(&dir, &mut warnings);
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(warnings.is_empty(), "读取临时目录出现告警：{warnings:?}");
+    assert_eq!(games.len(), 1);
+    let game = &games[0];
+    assert_eq!(game.id, "sample-game");
+    assert_eq!(game.name, "示例游戏");
+    assert_eq!(game.name_en, "Sample Game");
+    assert_eq!(game.platform, "PC");
+    assert_eq!(game.year, Some(2016));
+    assert_eq!(game.mechanism_tags, vec!["复杂系统耦合", "资源循环"]);
+    assert_eq!(game.role_fit, vec![RoleFit::System]);
+    assert_eq!(game.priority, Priority::Main);
+    assert_eq!(game.play_status, Some(PlayStatus::Ongoing));
+    assert_eq!(
+        game.hours_band,
+        Some(HoursBandValue {
+            band: HoursBand::Over500,
+            estimated: true
+        })
+    );
+    assert_eq!(game.completion, "主线通关");
+    assert_eq!(game.difficulty_mode, "普通");
+    assert_eq!(game.score, Some(9.5));
+    assert_eq!(game.one_line_observation, "观察");
+    assert_eq!(game.limitation, "限制");
+    assert_eq!(game.notes, "长文\n\n- 一\n- 二");
+    assert_eq!(game.honesty_note, "仅玩 mod 未制作");
+    assert_eq!(game.evidence_links, vec!["成就截图|img/a.png"]);
+    assert!(game.has_breakdown);
+    assert_eq!(game.interview_points, vec!["点1", "点2", "点3"]);
+    assert!(!game.cover_only);
+    assert_eq!(game.cover, "cover.jpg");
+}
+
+/// 目录里没有 `card.toml` 时要告警（多半是放错了位置），并跳过该目录。
+#[test]
+fn test_load_games_should_warn_when_card_missing() {
+    let dir = temp_dir("games-missing");
+    std::fs::create_dir_all(dir.join("empty-game")).unwrap();
+
+    let mut warnings = Vec::new();
+    let games = data::load_games(&dir, &mut warnings);
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(games.is_empty(), "缺 card.toml 的目录不该产出卡片");
+    assert_eq!(warnings.len(), 1, "应有一条告警：{warnings:?}");
+    assert!(warnings[0].contains("card.toml"), "告警要指明缺的文件");
+}
+
+/// 仓库里的 `games/` 必须能无告警地全部读出、id（目录名）唯一、每张卡片都有 name。
+#[test]
+fn test_games_should_load_without_warnings_and_unique_ids() {
     let mut warnings = Vec::new();
     let games = data::load_games(&repo_root().join("games"), &mut warnings);
     assert!(warnings.is_empty(), "读取 games/ 出现告警：{warnings:?}");
-    assert!(!games.is_empty(), "games/ 下应至少有一个游戏条目");
+    assert!(!games.is_empty(), "games/ 下应至少有一张游戏卡片");
 
-    for game in &games {
-        for tag in &game.tags {
-            assert!(
-                tags::GAME_TAGS.iter().any(|known| known.name == tag),
-                "游戏「{}」使用了未登记的标签：{tag}",
-                game.name
-            );
-        }
-    }
-}
-
-/// 不变量：每个游戏都至少带一个标签（无标签游戏在筛选中永远不可见）。
-#[test]
-fn test_games_should_all_have_at_least_one_tag() {
-    let mut warnings = Vec::new();
-    let games = data::load_games(&repo_root().join("games"), &mut warnings);
+    let mut ids: Vec<&str> = games.iter().map(|game| game.id.as_str()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), games.len(), "游戏 id（目录名）不能重复");
 
     for game in &games {
         assert!(
-            !game.tags.is_empty(),
-            "游戏「{}」没有任何标签；理论上不应存在无标签游戏",
-            game.name
+            !game.name.trim().is_empty(),
+            "游戏卡片缺少 name（id={}）",
+            game.id
         );
     }
 }
@@ -203,7 +364,6 @@ fn test_load_manifest_should_read_books_manifest() {
         !manifest.book.is_empty(),
         "books/manifest.toml 应有书籍条目"
     );
-    // 读一遍各字段：名称非空、路径非空、简介 / id 可为空
     for entry in &manifest.book {
         assert!(!entry.name.is_empty(), "书名不应为空");
         assert!(!entry.path.is_empty(), "书路径不应为空");
@@ -220,45 +380,45 @@ fn test_load_projects_should_read_projects_dir() {
     assert!(!projects.is_empty(), "projects/ 下应至少有一个项目词条");
     for project in &projects {
         assert!(!project.name.is_empty(), "项目名不应为空");
-        // purpose / url 允许为空，这里读一遍各字段确认已被解析出来
         let _ = (&project.purpose, &project.url);
     }
 }
 
-/// 一条完整的游戏 TOML 应被解析出全部字段（含 score / review）。
+/// 枚举的 `ALL` 必须覆盖全部取值、且 `as_str` 两两不同（筛选栏与文档都依赖它）；
+/// 优先级徽章文案与样式后缀也要与卡片上的 CSS 类对得上。
 #[test]
-fn test_load_games_should_read_all_fields() {
-    let dir = std::env::temp_dir().join(format!("webpage-build-data-test-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("sample.toml");
-    std::fs::write(
-        &file,
-        r#"
-name = "Sample Game"
-platform = "PC"
-status = "已通关"
-score = 8.5
-release_date = "2020-01-02"
-rating = "PEGI 12"
-tags = ["Rhythm Games"]
-review = "很好玩"
-"#,
-    )
-    .unwrap();
+fn test_enums_all_should_list_every_variant_and_unique_labels() {
+    assert_eq!(RoleFit::ALL.len(), 4);
+    assert_eq!(Priority::ALL.len(), 3);
+    assert_eq!(PlayStatus::ALL.len(), 6);
+    assert_eq!(HoursBand::ALL.len(), 4);
 
-    let mut warnings = Vec::new();
-    let games = data::load_games(&dir, &mut warnings);
-    let _ = std::fs::remove_dir_all(&dir);
+    let groups: [(&str, Vec<&str>); 4] = [
+        ("RoleFit", RoleFit::ALL.iter().map(|v| v.as_str()).collect()),
+        (
+            "Priority",
+            Priority::ALL.iter().map(|v| v.as_str()).collect(),
+        ),
+        (
+            "PlayStatus",
+            PlayStatus::ALL.iter().map(|v| v.as_str()).collect(),
+        ),
+        (
+            "HoursBand",
+            HoursBand::ALL.iter().map(|v| v.as_str()).collect(),
+        ),
+    ];
+    for (name, labels) in groups {
+        let mut unique = labels.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(unique.len(), labels.len(), "{name} 的 as_str 有重复");
+    }
 
-    assert!(warnings.is_empty(), "解析临时 TOML 出现告警：{warnings:?}");
-    assert_eq!(games.len(), 1);
-    let game = &games[0];
-    assert_eq!(game.name, "Sample Game");
-    assert_eq!(game.platform, "PC");
-    assert_eq!(game.status, "已通关");
-    assert_eq!(game.score, Some(8.5));
-    assert_eq!(game.release_date, "2020-01-02");
-    assert_eq!(game.rating, "PEGI 12");
-    assert_eq!(game.tags, vec!["Rhythm Games".to_string()]);
-    assert_eq!(game.review, "很好玩");
+    // 覆盖列表在卡片上只写「覆盖」，样式后缀与 CSS 类名一致
+    assert_eq!(Priority::Main.badge(), "主拆解");
+    assert_eq!(Priority::Cover.badge(), "覆盖");
+    assert_eq!(Priority::Main.class(), "main");
+    assert_eq!(Priority::Extra.class(), "extra");
+    assert_eq!(Priority::Cover.class(), "cover");
 }

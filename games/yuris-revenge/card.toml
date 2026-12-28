@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/yuris-revenge.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "命令与征服：红色警戒2 尤里的复仇"
+platform = "PC"
+year = 2001
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "《红色警戒2》的资料片：相对红警2做了一些平衡，并新增了内容；由于整体体验与红警2相近，且函数更多，之后的 mod 基本以此为基础。"
+cover_only = true

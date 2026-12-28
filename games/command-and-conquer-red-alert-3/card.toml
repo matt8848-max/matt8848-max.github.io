@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/command-and-conquer-red-alert-3.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "命令与征服：红色警戒3"
+platform = "PC"
+year = 2008
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "游戏体验可以，但过于竞技化。本意是为了和《星际争霸2》竞争，然而 CNC 玩家以娱乐向为主。"
+cover_only = true

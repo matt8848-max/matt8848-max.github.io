@@ -1,0 +1,9 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/rebel-inc.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "反叛公司"
+platform = "PC"
+year = 2021
+priority = "覆盖列表"
+score = 9
+one_line_observation = "好玩，策略性不错。"
+cover_only = true

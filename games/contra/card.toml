@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/contra.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "魂斗罗"
+platform = "FC"
+year = 1988
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "小时候玩过的优秀作品，本人手贱，靠 30 条命才打通关。"
+cover_only = true

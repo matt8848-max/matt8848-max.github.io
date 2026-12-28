@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/forza-horizon-5.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "极限竞速：地平线5"
+platform = "PC"
+year = 2021
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "开放世界赛车，操作手感不错——赛车游戏基本都是玩操作的。没《极品飞车14》好玩：FH 系列的老问题是音效不好，FH5 还非常网游化（赛季、线上活动），个人不太喜欢。首发内容已经全部打完。"
+cover_only = true

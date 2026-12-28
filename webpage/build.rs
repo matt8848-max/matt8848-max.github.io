@@ -13,8 +13,8 @@
 
 #[path = "build/data.rs"]
 mod data;
-#[path = "build/tags.rs"]
-mod tags;
+#[path = "build/markdown.rs"]
+mod markdown;
 #[path = "build/util.rs"]
 mod util;
 
@@ -95,30 +95,62 @@ fn main() {
     // 游戏评价页
     let mut games = data::load_games(&games_dir, &mut warnings);
     data::sort_games(&mut games);
-    let metas: Vec<Option<String>> = games.iter().map(|game| game.meta_line()).collect();
-    let game_rows: Vec<util::GameRow> = games
-        .iter()
-        .zip(metas.iter())
-        .map(|(game, meta)| util::GameRow {
-            name: &game.name,
-            score: game.score.map(|value| value as f32),
-            meta: meta.as_deref(),
-            tags: &game.tags,
-            review: &game.review,
-        })
-        .collect();
-    let tag_views: Vec<util::GameTagView> = tags::GAME_TAGS
-        .iter()
-        .map(|tag| util::GameTagView {
-            name: tag.name,
-            zh: tag.zh,
-            desc: tag.desc,
-        })
-        .collect();
+    for game in &games {
+        // 拆解页（`has_breakdown`）与 `notes` 的搭配：只告警，不阻断构建（编辑器里同样会提示）
+        let notes_empty = game.notes.trim().is_empty();
+        if game.priority == data::Priority::Main && !game.has_breakdown {
+            warnings.push(format!(
+                "游戏「{}」标记为主拆解，但没有拆解页：把 has_breakdown 打开",
+                game.name
+            ));
+        }
+        if game.has_breakdown && notes_empty {
+            warnings.push(format!(
+                "游戏「{}」开了拆解页（has_breakdown），但 notes 为空：拆解页会没有正文",
+                game.name
+            ));
+        }
+        if !game.has_breakdown && !notes_empty {
+            warnings.push(format!(
+                "游戏「{}」写了 notes 但没开拆解页（has_breakdown）：这段长文不会显示",
+                game.name
+            ));
+        }
+        if game.has_breakdown && game.is_cover_only() {
+            warnings.push(format!(
+                "游戏「{}」是覆盖项，has_breakdown 会被忽略（覆盖项没有拆解按钮）",
+                game.name
+            ));
+        }
+        // 长文本（Markdown）里引用的本地图片、以及封面，都要真的存在：缺了就是死图
+        for name in card_asset_references(game) {
+            if !games_dir.join(&game.id).join(&name).is_file() {
+                warnings.push(format!(
+                    "游戏「{}」引用了不存在的图片 {name}：应为 games/{}/{name}",
+                    game.name, game.id
+                ));
+            }
+        }
+    }
+    let game_cards: Vec<util::GameCard> = games.iter().map(util::GameCard::from_entry).collect();
+    let game_facets = util::game_facets(&games);
     write_page(
         &dist.join("games").join("index.html"),
-        &util::games_page(&tag_views, &game_rows),
+        &util::games_page(&game_facets, &game_cards),
     );
+    // 拆解页：开了 `has_breakdown` 的非覆盖项卡片各生成一页 `/games/<id>/index.html`
+    // （与封面 / 插图同目录；页面零 JS，右下角是「返回游戏列表 / 返回首页」浮动按钮）
+    for card in &game_cards {
+        if card.breakdown_url.is_empty() {
+            continue;
+        }
+        write_page(
+            &dist.join("games").join(&card.id).join("index.html"),
+            &util::breakdown_page(card),
+        );
+    }
+    // 游戏目录里的封面 / 证据图拷到 `dist/games/<id>/`（`card.toml` 是数据源，不进产物）
+    copy_game_assets(&games_dir, &dist.join("games"), &mut warnings);
 
     // 项目页
     let mut projects = data::load_projects(&projects_dir, &mut warnings);
@@ -155,6 +187,10 @@ fn build_articles(books_dir: &Path, dist_books: &Path, warnings: &mut Vec<String
     let mut manifest = data::load_manifest(&books_dir.join("manifest.toml"), warnings);
     data::sort_books(&mut manifest.book);
     let mut generated = Vec::with_capacity(manifest.book.len());
+
+    // 配图等静态资源：Markdown 里用站点根绝对路径引用（`/books/images/xxx.png`），
+    // 因此把 `books/` 下除 `.md` / `.toml` 以外的文件原样拷进 `dist/books/`。
+    copy_book_assets(books_dir, dist_books, warnings);
 
     for entry in manifest.book {
         let md_path = books_dir.join(&entry.path);
@@ -318,6 +354,120 @@ fn markdown_to_html(markdown: &str) -> String {
     let mut out = String::with_capacity(markdown.len() * 2);
     html::push_html(&mut out, parser);
     out
+}
+
+/// 递归拷贝 `books/` 下的静态资源（配图等）到 `dist/books/`。
+///
+/// 跳过 Markdown（由 [`build_articles`] 渲染成 `<id>.html`）与 TOML（清单不是内容），
+/// 其余文件按原相对目录拷贝，保留 `images/xxx.png` 这样的层级。
+fn copy_book_assets(from: &Path, to: &Path, warnings: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(from) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let src = entry.path();
+        let Some(name) = src.file_name() else {
+            continue;
+        };
+        let dst = to.join(name);
+        if src.is_dir() {
+            copy_book_assets(&src, &dst, warnings);
+            continue;
+        }
+        let ext = src
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or_default();
+        if ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("toml") {
+            continue;
+        }
+        if let Err(err) = write_binary(&src, &dst) {
+            warnings.push(format!("拷贝 {} 失败：{err}", src.display()));
+        }
+    }
+}
+
+/// 二进制拷贝文件（自动创建父目录）；与 `write_file` 分开是因为 `std::fs::copy`
+/// 能保留文件内容与权限，且不必先把图片读进内存。
+fn write_binary(from: &Path, to: &Path) -> std::io::Result<()> {
+    if let Some(parent) = to.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::copy(from, to).map(|_| ())
+}
+
+/// 收集卡片引用到的本地图片文件名：封面 + 长文本（Markdown）里写的图片（去重）。
+///
+/// 只在构建期用来做「缺图」告警；外链图片（`http(s)://`）不算本地文件。
+fn card_asset_references(game: &data::GameEntry) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    push_unique_name(&mut names, &game.cover);
+    for text in [
+        &game.one_line_observation,
+        &game.limitation,
+        &game.honesty_note,
+        &game.notes,
+    ] {
+        for name in markdown::local_image_targets(text) {
+            push_unique_name(&mut names, &name);
+        }
+    }
+    for point in &game.interview_points {
+        for name in markdown::local_image_targets(point) {
+            push_unique_name(&mut names, &name);
+        }
+    }
+    names
+}
+
+/// 往图片名列表里追加一个不重复的名字；空串忽略。
+fn push_unique_name(names: &mut Vec<String>, name: &str) {
+    let name = name.trim();
+    if !name.is_empty() && !names.iter().any(|existing| existing == name) {
+        names.push(name.to_string());
+    }
+}
+
+/// 把每个游戏目录里的静态资源（封面、证据图等）拷到 `dist/games/<id>/`。
+///
+/// `card.toml` 是数据源不进产物；其它文件按原文件名拷贝，页面用
+/// `/games/<id>/cover.jpg` 这样的站点根绝对路径引用。
+fn copy_game_assets(games_dir: &Path, dist_games: &Path, warnings: &mut Vec<String>) {
+    let Ok(dirs) = std::fs::read_dir(games_dir) else {
+        return;
+    };
+    for dir in dirs.flatten() {
+        let game_dir = dir.path();
+        if !game_dir.is_dir() {
+            continue;
+        }
+        let Some(id) = game_dir.file_name() else {
+            continue;
+        };
+        let out_dir = dist_games.join(id);
+        let Ok(files) = std::fs::read_dir(&game_dir) else {
+            continue;
+        };
+        for file in files.flatten() {
+            let src = file.path();
+            if !src.is_file() {
+                continue;
+            }
+            let is_card = src
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.eq_ignore_ascii_case("card.toml"));
+            if is_card {
+                continue;
+            }
+            let Some(name) = src.file_name() else {
+                continue;
+            };
+            if let Err(err) = write_binary(&src, &out_dir.join(name)) {
+                warnings.push(format!("拷贝 {} 失败：{err}", src.display()));
+            }
+        }
+    }
 }
 
 /// 计算书籍的 URL 短名：优先使用清单里的 `id`，否则由 `path` 推导。

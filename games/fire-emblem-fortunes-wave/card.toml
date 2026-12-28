@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/fire-emblem-fortunes-wave.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "火焰纹章：Fortune's Wave"
+platform = "Nintendo Switch 2"
+year = 2026
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "量大管饱的养成向战棋（SRPG），好玩，10 分。偏重角色养成，练人、刷支援的循环很上头；策略性不如另外一个组做的火焰纹章。等 DLC 出完再打一遍。"
+cover_only = true

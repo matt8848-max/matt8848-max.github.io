@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/witchspring-4.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "魔女之泉4"
+platform = "Android"
+year = 2019
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "系列第四作，安卓版已通关，10 分。依旧是偏养成的 JRPG，一脉相承、没什么难度，非常好玩。"
+cover_only = true

@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/witchspring-3.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "魔女之泉3"
+platform = "Android"
+year = 2017
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "安卓原版，已通关，10 分。偏养成的 JRPG，难度一贯不高，剧情与系统都和系列前两作一脉相承，非常好玩。注意：Steam 上的《魔女之泉3 Re:Fine》是本作的重制版，两者是不同版本。"
+cover_only = true

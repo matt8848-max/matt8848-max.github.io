@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/euro-truck-simulator-2.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "欧洲卡车模拟2"
+platform = "PC"
+year = 2012
+priority = "覆盖列表"
+play_status = "进行中"
+score = 10
+one_line_observation = "模拟驾驶体验一流，在车类游戏里也算得上是另类。游戏一直在持续更新，非常好玩。"
+cover_only = true

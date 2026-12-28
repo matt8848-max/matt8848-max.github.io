@@ -1,0 +1,9 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/prison-architect.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "监狱建筑师"
+platform = "PC"
+year = 2015
+priority = "覆盖列表"
+score = 9
+one_line_observation = "Introversion Software 出品的监狱建造与经营模拟，本人玩大规模模拟类游戏的启蒙作。突出一个瞎玩也能玩：不追评分，随便圈地、拉电网、招狱警也能转起来；不过游戏本身的 bug 确实不少。"
+cover_only = true

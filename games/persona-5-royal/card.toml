@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/persona-5-royal.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "女神异闻录5 皇家版"
+platform = "PC"
+year = 2022
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "剧情和游戏系统都可以。有一点新手很难想象：最高难度其实是最简单的难度——高难度下打弱点 / Technical 的伤害倍率被放大，先手打进 Weak 一套就带走，反而比中低难度更省事（当然要除开「宝宝巴士」那一档）。PC 版 2022 年 11 月 17 日，PEGI 16。"
+cover_only = true

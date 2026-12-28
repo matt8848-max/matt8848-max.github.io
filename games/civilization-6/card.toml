@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/civilization-6.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "文明6"
+platform = "PC"
+year = 2016
+priority = "覆盖列表"
+play_status = "浅尝"
+score = 9
+one_line_observation = "经典的 4X 回合制大战略，也是 4X 的入门首选：规则非常好懂，铺城、砍树、爆兵这一套走完就能玩得很舒服，属于「非常简单」的那一档。和文明7 各有各的特色，两作都评 9 分。发行日期与 PEGI 12 分级取自 PEGI 官网。"
+cover_only = true

@@ -1,0 +1,21 @@
+[package]
+name = "gamecard-editor"
+version = "0.1.0"
+edition = "2021"
+description = "本地游戏卡片编辑器：浏览器表单 + 实时预览，直接读写 games/<id>/card.toml"
+
+[dependencies]
+# 只开图片格式用得到的解码器，避免把 avif / tiff 之类的依赖也编一遍
+image = { version = "0.25.10", default-features = false, features = [
+    "jpeg",
+    "png",
+    "webp",
+    "gif",
+] }
+log = "0.4.29"
+env_logger = "0.11.9"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+tiny_http = "0.12.0"
+toml = "1.2.3"
+pulldown-cmark = "0.13.4"

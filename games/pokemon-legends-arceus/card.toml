@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/pokemon-legends-arceus.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "宝可梦传说：阿尔宙斯"
+platform = "Nintendo Switch"
+year = 2022
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "游戏性很好，已通关（未做全图鉴）。缺点是全图鉴很屎。9 分。"
+cover_only = true

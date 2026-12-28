@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/ff-pixel-remaster-3.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "最终幻想3 像素复刻版"
+platform = "Nintendo Switch"
+year = 2023
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "像素复刻版的第 3 代，引入了转职与召唤兽，舞台是浮空大陆。确实经典，值得一玩。已通关，还做完了全图鉴收集。9 分。"
+cover_only = true
