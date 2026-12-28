@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/persona-4-golden.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "女神异闻录4 黄金版"
+platform = "PC"
+year = 2020
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "P4G 的剧情是真的可以，10 分，真结局通关。非常喜欢救妹妹的那段剧情——把「想救的人」和「接受真实的自己」绑在一起，是整个系列里最打动人的一段。PC 版 2020 年 12 月 31 日。"
+cover_only = true

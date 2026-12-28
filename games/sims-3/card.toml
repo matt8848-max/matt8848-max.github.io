@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/sims-3.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "模拟人生3"
+platform = "PC"
+year = 2009
+priority = "覆盖列表"
+play_status = "浅尝"
+score = 10
+one_line_observation = "3 代的系统不错，但是时代久远，其实容易爆内存。官方也没有修，最后给出了一个折中方案 4 代。游戏性本身可以。"
+cover_only = true

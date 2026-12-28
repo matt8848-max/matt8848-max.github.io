@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/ff13-2.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "最终幻想13-2"
+platform = "PC（Xbox）"
+year = 2014
+priority = "覆盖列表"
+play_status = "已通关"
+score = 8
+one_line_observation = "相比上一部改进了不少，算是一部合规的最终幻想。战斗系统改得不错，剧情也好；但你很难想象即使使用 10 年后的设备，仍会有少部分场景卡顿。在 Xbox PC 平台上全成就通关，8 分。"
+cover_only = true

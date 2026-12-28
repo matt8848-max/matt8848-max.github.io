@@ -1,0 +1,44 @@
+/* 拆解页（/games/<id>/）：单篇长文的阅读排版。
+   卡片里那套 .game-block / .game-prose / .game-tags / .game-cover-large 样式沿用 games.css，
+   这里只补页面级栅格与标题区；右下角的返回按钮是内联样式（与书本页同一套）。 */
+
+.breakdown {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 56px 20px 96px;
+}
+
+/* 标题区：中文名 + 英文名 + 优先级徽章 + 机制标签 */
+.breakdown-head {
+    margin-bottom: 6px;
+}
+
+.breakdown-title {
+    margin: 0;
+    font-size: 1.9rem;
+    line-height: 1.25;
+}
+
+.breakdown-name-en {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.breakdown-badges {
+    margin: 10px 0 0;
+}
+
+/* 正文：拆解长文（Markdown 渲染，同时带 .game-prose 复用排版） */
+.breakdown-body {
+    margin: 22px 0 0;
+    font-size: 0.98rem;
+    line-height: 1.75;
+}
+
+/* 拆解页里各块之间留一点呼吸（卡片里的 .game-block 边距是按列表卡片定的） */
+.breakdown .game-block,
+.breakdown .game-evidence,
+.breakdown .game-interviews {
+    margin-top: 18px;
+}

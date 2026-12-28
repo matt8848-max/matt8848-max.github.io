@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/nfs-most-wanted.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "极品飞车9：最高通缉"
+platform = "PC"
+year = 2005
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "经典的街头竞速游戏：黑名单系统与警匪追逐奠定了系列后续的框架，剧情演出也很带感。以今天的眼光看，它和现代赛车游戏的差别其实不大——真正的区别是年代更早，对现代玩家来说稍微偏难。10 分。"
+cover_only = true

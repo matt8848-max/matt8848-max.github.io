@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/grand-prix-story.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "冲刺！赛车物语"
+platform = "PC（Steam）"
+year = 2022
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "开罗游戏（Kairosoft）的赛车车队经营：养车手、改赛车、跑比赛。这作也比较简单，只要提前知道能解锁哪些部件、按顺序把它们解出来，就很容易滚起雪球。Steam 2022 年 10 月 11 日。"
+cover_only = true

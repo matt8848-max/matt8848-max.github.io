@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/ff13.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "最终幻想13"
+platform = "PC"
+year = 2014
+priority = "覆盖列表"
+play_status = "已通关"
+score = 6
+one_line_observation = "全面倒退的一作：剧情一般（突出一个乱序讲故事）、战斗一般、系统一般，唯一有提升的是画质。已通关，6 分。"
+cover_only = true

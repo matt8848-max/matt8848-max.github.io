@@ -1,6 +1,6 @@
-/* 游戏评价页样式 */
+/* 游戏评价页样式：左侧 facet 筛选 + 右侧卡片列表 */
 
-/* 页面外层：全宽满高，承载「点击任意处收起浮层」；本身不遮挡内容、不拦截滚轮 */
+/* 页面外层：全宽满高，承载整页布局 */
 .games-page {
     min-height: 100vh;
 }
@@ -9,7 +9,7 @@
     max-width: 1080px;
     margin: 0 auto;
     padding: 40px 20px 24px;
-    /* 视口高度 + 纵向 flex：让下方「游戏列表」在自身区域内滚动，而整页不滚动 */
+    /* 视口高度 + 纵向 flex：让下方「卡片列表」在自身区域内滚动，而整页不滚动 */
     height: 100vh;
     display: flex;
     flex-direction: column;
@@ -72,7 +72,7 @@
     font-weight: 400;
 }
 
-/* 搜索框：与知识库一致的视觉（控件命名为 games- 前缀，避免跨页样式耦合） */
+/* 搜索框：与知识库一致的视觉 */
 .games-search {
     width: 100%;
     padding: 16px 18px;
@@ -90,7 +90,7 @@
     border-color: var(--accent);
 }
 
-/* 左右分栏容器：左「分类」 + 右「游戏区」 */
+/* 左右分栏容器：左「筛选」 + 右「卡片列表」 */
 .games-body {
     flex: 1 1 auto;
     /* min-height: 0 让子项可在 flex 容器内收缩，右栏才能在自己的区域内滚动 */
@@ -99,22 +99,13 @@
     gap: 24px;
 }
 
-/* 左栏：一列可勾选的复选标签（左对齐竖排），默认全选 */
+/* 左栏：facet 分组筛选（默认全选） */
 .games-filter {
     flex: 0 0 220px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    /* 刻意不设 overflow：避免裁剪「?」弹出的浮层 */
-}
-
-/* 右栏：游戏区，超出高度时在此区域内滚动（整页不滚动） */
-.games-results {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-y: auto;
-    padding-right: 4px;
+    gap: 14px;
 }
 
 .games-filter-label {
@@ -122,20 +113,31 @@
     font-size: 0.9rem;
 }
 
-/* 单个标签行：复选框 + 中文名 + 「?」按钮；作为解释浮层的定位参考 */
-.games-tag-row {
-    position: relative;
+.games-facet {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 8px;
+    width: 100%;
 }
 
-.games-tag {
+.games-facet-title {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.games-facet-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* 单个可勾选的筛选项（一组内的一个取值） */
+.games-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
-    font-size: 0.9rem;
+    padding: 4px 10px;
+    font-size: 0.85rem;
     color: var(--text);
     background: var(--surface);
     border: 1px solid var(--border);
@@ -145,73 +147,23 @@
     transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.games-tag:hover {
+.games-chip:hover {
     background: var(--surface-hover);
     border-color: var(--accent);
 }
 
-.games-tag input {
+.games-chip input {
+    margin: 0;
     accent-color: var(--accent);
     cursor: pointer;
 }
 
-/* 「?」按钮：点击浮出该标签的英文原名与解释 */
-.games-tag-help {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    line-height: 1;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.games-tag-help:hover {
-    color: var(--text);
-    background: var(--surface-hover);
-    border-color: var(--accent);
-}
-
-/* 解释浮层：绝对定位在标签行下方，点击「?」开合，同一时刻只显示一个 */
-.games-tag-tip {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 20;
-    width: max-content;
-    max-width: min(320px, 70vw);
-    padding: 10px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-}
-
-/* 靠近视口底部时向上弹出：改以 bottom 定位到标签行上方 */
-.games-tag-tip-up {
-    top: auto;
-    bottom: calc(100% + 6px);
-}
-
-.games-tag-tip-name {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 0.85rem;
-}
-
-.games-tag-tip-desc {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.82rem;
-    line-height: 1.6;
+/* 右栏：卡片列表，超出高度时在此区域内滚动（整页不滚动） */
+.games-results {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-y: auto;
+    padding-right: 4px;
 }
 
 .games-empty {
@@ -228,44 +180,150 @@
 }
 
 .games-item {
-    padding: 18px 20px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
 }
 
-.games-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
+/* 覆盖项整体弱化：虚线边框 + 透明底，避免抢主拆解卡片的注意力 */
+.games-item-cover {
+    background: transparent;
+    border-style: dashed;
 }
 
-.games-name {
+/* 折叠态 / 覆盖项共用的容器：封面缩略图 + 文字块 */
+.game-cover-item,
+.game-summary {
+    display: flex;
+    gap: 16px;
+    padding: 18px 20px;
+}
+
+/* 折叠用原生 details/summary：去掉默认三角，整行可点 */
+.game-card > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.game-card > summary::-webkit-details-marker {
+    display: none;
+}
+
+.game-summary-main {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.game-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+}
+
+.game-name {
     font-size: 1.15rem;
     font-weight: 600;
 }
 
-.games-score {
-    color: var(--accent-hover);
-    font-weight: 600;
+.games-item-cover .game-name {
+    font-size: 1rem;
+    font-weight: 500;
 }
 
-.games-meta {
+.game-name-en {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* 优先级徽章：主拆解最醒目，覆盖最弱 */
+.game-priority {
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.games-priority-main {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.games-priority-extra {
+    color: var(--accent-hover);
+    border-color: var(--accent);
+}
+
+.games-priority-cover {
+    color: var(--text-muted);
+}
+
+/* 折叠态的诚实边界提示：一个小「i」，悬停（title）看全文 */
+.game-honesty-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-style: italic;
+    color: #f0b429;
+    border: 1px solid #f0b429;
+    border-radius: 50%;
+    cursor: help;
+}
+
+/* 「拆解 →」按钮：有拆解页的卡片在折叠态就能直接跳到 `/games/<id>/`（同标签页） */
+.game-breakdown {
+    margin-left: auto;
+    padding: 3px 10px;
+    font-size: 0.82rem;
+    color: var(--accent-hover);
+    text-decoration: none;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+}
+
+.game-breakdown:hover {
+    background: var(--surface-hover);
+}
+
+/* 展开 / 收起提示：随 details[open] 切换，不使用脚本 */
+.game-fold-hint {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+/* 有「拆解 →」时让两个按钮挨在一起，只由前者把整行推满 */
+.game-breakdown + .game-fold-hint {
+    margin-left: 0;
+}
+
+.game-card[open] .when-closed {
+    display: none;
+}
+
+.game-card:not([open]) .when-open {
+    display: none;
+}
+
+.game-meta {
     margin: 6px 0 0;
     color: var(--text-muted);
     font-size: 0.9rem;
 }
 
-/* 游戏条目下方的标签徽章 */
-.games-badges {
+.game-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 10px;
 }
 
-.games-badge {
+.game-tag {
     padding: 3px 10px;
     font-size: 0.78rem;
     color: var(--text-muted);
@@ -274,8 +332,239 @@
     border-radius: 999px;
 }
 
-.games-review {
+.game-tag-more {
+    background: transparent;
+}
+
+/* 一句话观察：折叠态最多 2 行（展开态的全文在 .game-body 里单独一段） */
+.game-observation {
     margin: 10px 0 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+/* 封面：折叠态缩略图，展开态大图 */
+.game-cover {
+    flex: 0 0 auto;
+    width: 88px;
+    height: 88px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+}
+
+.game-cover-large {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-top: 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+}
+
+/* 展开态 */
+.game-body {
+    padding: 0 20px 18px;
+    border-top: 1px solid var(--border);
+}
+
+.game-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 6px 16px;
+    margin: 14px 0 0;
+}
+
+.game-fact {
+    display: flex;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+.game-fact dt {
+    color: var(--text-muted);
+}
+
+.game-fact dd {
+    margin: 0;
+}
+
+/* 评分只作弱化参考：更低的对比度，不抢观察与边界 */
+.game-fact-score dd {
+    color: var(--text-muted);
+}
+
+/* 展开态的长文本块：标签在上、Markdown 正文在下（.game-block-label 默认仍是一个小标签） */
+.game-block {
+    margin: 14px 0 0;
+    font-size: 0.92rem;
+}
+
+.game-block-label {
+    margin-right: 8px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+/* 长文本块的标签独占一行：正文是块级内容，标签跟在行内会挤在一起 */
+.game-block > .game-block-label {
+    display: block;
+    margin: 0 0 4px;
+}
+
+/* 诚实边界：展开态醒目（黄色左边框 + 淡底），提醒读者这条结论有前提 */
+.game-block-honesty {
+    padding: 8px 12px;
+    color: #f0b429;
+    background: rgba(240, 180, 41, 0.08);
+    border-left: 3px solid #f0b429;
+    border-radius: 4px;
+}
+
+/* 边界块里正文仍用正文色：整段黄色反而不好读 */
+.game-block-honesty .game-prose {
+    color: var(--text);
+}
+
+/* Markdown 正文排版（只作用于卡片内部，避免影响页面其它地方） */
+.game-prose > :first-child {
+    margin-top: 0;
+}
+
+.game-prose > :last-child {
+    margin-bottom: 0;
+}
+
+.game-prose p {
+    margin: 6px 0;
+}
+
+.game-prose h1,
+.game-prose h2,
+.game-prose h3,
+.game-prose h4,
+.game-prose h5,
+.game-prose h6 {
+    margin: 12px 0 6px;
+    line-height: 1.3;
+}
+
+.game-prose h1 {
+    font-size: 1.12rem;
+}
+
+.game-prose h2 {
+    font-size: 1.02rem;
+}
+
+.game-prose h3,
+.game-prose h4,
+.game-prose h5,
+.game-prose h6 {
+    font-size: 0.95rem;
+}
+
+.game-prose ul,
+.game-prose ol {
+    margin: 6px 0;
+    padding-left: 1.4rem;
+}
+
+.game-prose li {
+    margin: 2px 0;
+}
+
+/* 面试可讲点的 `<li>` 里也是 Markdown（自带 `<p>`），把段落间距收掉 */
+.game-interviews li > p {
+    margin: 2px 0;
+}
+
+.game-prose a {
+    color: var(--accent-hover);
+    text-decoration: none;
+}
+
+.game-prose a:hover {
+    text-decoration: underline;
+}
+
+.game-prose code {
+    padding: 0.1em 0.35em;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+.game-prose pre {
+    margin: 8px 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.game-prose pre code {
+    padding: 0;
+    background: none;
+    border: none;
+}
+
+.game-prose blockquote {
+    margin: 8px 0;
+    padding: 2px 12px;
+    color: var(--text-muted);
+    border-left: 3px solid var(--border);
+}
+
+.game-prose table {
+    margin: 8px 0;
+    border-collapse: collapse;
+}
+
+.game-prose th,
+.game-prose td {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+}
+
+/* 正文里的插图（Markdown 的 `![](文件名)`）：限宽不撑破卡片 */
+.game-prose img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 8px 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.game-evidence {
+    margin: 12px 0 0;
+    font-size: 0.9rem;
+}
+
+.game-evidence-link {
+    margin-right: 10px;
+    color: var(--accent-hover);
+    text-decoration: none;
+}
+
+.game-evidence-link:hover {
+    text-decoration: underline;
+}
+
+.game-interviews {
+    margin: 12px 0 0;
+    font-size: 0.92rem;
+}
+
+.game-interviews ol {
+    margin: 6px 0 0;
+    padding-left: 1.4rem;
 }
 
 /* 窄屏：回退为整页滚动，分栏改为上下堆叠 */
@@ -296,3 +585,4 @@
         overflow: visible;
     }
 }
+

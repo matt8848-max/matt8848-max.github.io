@@ -3,6 +3,17 @@
 //! 构建脚本中的逻辑无法被 `cargo test` 直接执行，这里通过 `#[path]` 复用同一份源码，
 //! 让标识生成、HTML 注入、脚本后处理与各页面模板也获得测试覆盖。
 
+// `util.rs` 的 `GameCard::from_entry` / `game_facets` 需要 `crate::data`，测试与构建脚本一样在
+// crate 根声明 data。这里只用到其中一部分（GameEntry 与几个枚举），其余项由构建脚本 /
+// 编辑器使用，故对本测试的「未使用」告警放行。
+#[path = "../build/data.rs"]
+#[allow(dead_code)]
+mod data;
+// 卡片模板里的长文本走 Markdown 渲染（`crate::markdown`）；`local_image_targets` 只有构建脚本
+// 与编辑器（缺图告警）用到，本测试里用不到，同样放行。
+#[path = "../build/markdown.rs"]
+#[allow(dead_code)]
+mod markdown;
 #[path = "../build/util.rs"]
 mod util;
 
@@ -185,6 +196,15 @@ fn test_article_page_should_render_title_body_and_button() {
     assert!(body_open < button && button < article);
 }
 
+/// 文章页内联样式必须约束配图宽度，否则长图会把窄屏正文撑破。
+#[test]
+fn test_article_page_should_constrain_images_in_css() {
+    let page = util::article_page("标题", "<p>x</p>", "/", "/knowledge/");
+
+    assert!(page.contains(".dx-article img{"), "应给文章配图加样式规则");
+    assert!(page.contains("max-width:100%"), "配图宽度不应超过正文栏宽");
+}
+
 /// 正文自带一级标题时不再重复渲染模板标题。
 #[test]
 fn test_article_page_should_not_duplicate_existing_h1() {
@@ -256,69 +276,465 @@ fn test_projects_page_should_placeholder_empty_url_and_link_others() {
     assert!(page.contains(r#"<p class="projects-empty" hidden>"#));
 }
 
-/// 游戏页：标签复选框默认全选、条目带 search data、meta/score 按需渲染、计数与空态。
+/// 构造一张字段齐全的测试卡片（覆盖折叠态与展开态的所有分支）。
+fn sample_card() -> util::GameCard {
+    util::GameCard {
+        id: "stellaris".to_string(),
+        name: "群星".to_string(),
+        name_en: "Stellaris".to_string(),
+        priority_label: "主拆解".to_string(),
+        priority_class: "main",
+        cover_url: "/games/stellaris/cover.jpg".to_string(),
+        folded_meta: "系统/数值/技术策划 · 进行中 · 500h+ · 主线通关".to_string(),
+        mechanism_tags: vec![
+            "复杂系统耦合".to_string(),
+            "资源循环".to_string(),
+            "长线养成".to_string(),
+            "随机性".to_string(),
+        ],
+        observation: "经济与危机互相牵制。".to_string(),
+        facts: vec![
+            ("平台".to_string(), "PC".to_string()),
+            ("年份".to_string(), "2016".to_string()),
+            // 空值项必须整项跳过
+            ("难度".to_string(), String::new()),
+        ],
+        score: Some(10.0),
+        limitation: "后期操作密度高".to_string(),
+        honesty: "仅玩 mod 未制作".to_string(),
+        evidence_links: vec![
+            "成就截图|img/ach.png".to_string(),
+            "拆解文档|https://example.com/x".to_string(),
+        ],
+        breakdown_url: "/games/stellaris/index.html".to_string(),
+        interview_points: vec![
+            "系统耦合".to_string(),
+            "数值膨胀".to_string(),
+            "事件节奏".to_string(),
+        ],
+        data: vec![
+            ("name".to_string(), "群星 stellaris".to_string()),
+            (
+                "mechanism".to_string(),
+                "复杂系统耦合|资源循环|长线养成|随机性".to_string(),
+            ),
+            ("priority".to_string(), "主拆解".to_string()),
+        ],
+        ..Default::default()
+    }
+}
+
+/// 折叠态（`<summary>`）：锚点与 data-*、标题 / 徽章 / meta / 观察、最多 3 个机制徽章、拆解按钮。
 #[test]
-fn test_games_page_should_render_filters_rows_and_counts() {
-    let tags = [
-        util::GameTagView {
-            name: "Rhythm Games",
-            zh: "音乐节奏游戏",
-            desc: "说明",
+fn test_game_card_should_render_folded_state() {
+    let html = util::game_card(&sample_card());
+
+    assert!(
+        html.starts_with(r#"<li class="games-item" id="game-stellaris""#),
+        "应带锚点 id：{}",
+        &html[..60.min(html.len())]
+    );
+    assert!(html.contains(r#"data-name="群星 stellaris""#));
+    assert!(html.contains(r#"data-mechanism="复杂系统耦合|资源循环|长线养成|随机性""#));
+    assert!(html.contains(r#"data-priority="主拆解""#));
+
+    assert!(html.contains(r#"<details class="game-card">"#));
+    assert!(html.contains(r#"<summary class="game-summary">"#));
+    assert!(html.contains(r#"<img class="game-cover" src="/games/stellaris/cover.jpg""#));
+    assert!(html.contains(r#"<span class="game-name">群星</span>"#));
+    assert!(html.contains(r#"<span class="game-name-en">Stellaris</span>"#));
+    assert!(html.contains(r#"<span class="game-priority games-priority-main">主拆解</span>"#));
+    assert!(html.contains(r#"<span class="game-honesty-dot" title="诚实边界：仅玩 mod 未制作""#));
+    // 「拆解 →」跳到拆解页（同标签页：链接上不带 target="_blank"）
+    assert!(
+        html.contains(r#"<a class="game-breakdown" href="/games/stellaris/index.html">拆解 →</a>"#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"<p class="game-meta">系统/数值/技术策划 · 进行中 · 500h+ · 主线通关</p>"#)
+    );
+    // 折叠态最多 3 个机制徽章，第 4 个折成 +1
+    assert_eq!(
+        html.matches(r#"class="game-tag""#).count(),
+        3,
+        "折叠态只显示前 3 个机制标签"
+    );
+    assert!(html.contains(r#"<span class="game-tag game-tag-more">+1</span>"#));
+    assert!(html.contains(r#"<p class="game-observation">经济与危机互相牵制。</p>"#));
+}
+
+/// 展开态（`.game-body`）：事实行（空值跳过）/ 评分弱化 / 限制 / 边界 / 证据 / 面试点 / 大图。
+#[test]
+fn test_game_card_should_render_expanded_state() {
+    let html = util::game_card(&sample_card());
+
+    assert!(html.contains(r#"<div class="game-fact"><dt>平台</dt><dd>PC</dd></div>"#));
+    assert!(html.contains(r#"<div class="game-fact"><dt>年份</dt><dd>2016</dd></div>"#));
+    assert!(!html.contains("<dt>难度</dt>"), "值为空的事实项应整项跳过");
+    // 评分单独一个 class 做弱化，不参与排序
+    assert!(
+        html.contains(r#"<div class="game-fact game-fact-score"><dt>评分</dt><dd>10</dd></div>"#)
+    );
+    // 长文本块：标签独占一行 + `.game-prose` 里是 Markdown 渲染结果（容器是 `<div>`，
+    // 因为渲染会产出 `<p>` / `<ul>`，塞进 `<p>` 是非法嵌套）
+    assert!(html.contains(r#"<div class="game-block">"#));
+    assert!(html.contains(r#"<span class="game-block-label">限制 / 代价</span>"#));
+    assert!(html.contains(r#"<div class="game-prose">"#));
+    assert!(html.contains("<p>后期操作密度高</p>"));
+    assert!(html.contains(r#"<div class="game-block game-block-honesty">"#));
+    assert!(html.contains(r#"<span class="game-block-label">诚实边界</span>"#));
+    assert!(html.contains("<p>仅玩 mod 未制作</p>"));
+    // 证据：相对路径落到 /games/<id>/，http 链接新开页
+    assert!(html.contains(
+        r#"<a class="game-evidence-link" href="/games/stellaris/img/ach.png">成就截图</a>"#
+    ));
+    assert!(html.contains(
+        r#"<a class="game-evidence-link" href="https://example.com/x" target="_blank" rel="noopener noreferrer">拆解文档</a>"#
+    ));
+    assert!(html.contains("<li><p>系统耦合</p></li>"));
+    assert!(html.contains(r#"<img class="game-cover-large" src="/games/stellaris/cover.jpg""#));
+}
+
+/// 长文本字段（观察 / 限制 / 边界 / 面试点）走 Markdown：折叠态只显示去标记的纯文本，
+/// 展开态渲染标签与本地插图；`notes` 不进卡片（它在拆解页里渲染）。
+#[test]
+fn test_game_card_should_render_markdown_prose_only_when_expanded() {
+    let card = util::GameCard {
+        id: "stellaris".to_string(),
+        name: "群星".to_string(),
+        priority_label: "主拆解".to_string(),
+        priority_class: "main",
+        observation: "**经济**决定上限\n\n![时间线](crisis.png)".to_string(),
+        limitation: "- 后期操作密度高\n- 事件节奏乱".to_string(),
+        honesty: "**仅**玩 mod 未制作".to_string(),
+        interview_points: vec!["资源循环的**负反馈**".to_string()],
+        notes: "## 系统耦合\n\n![证据](ech.png)".to_string(),
+        ..Default::default()
+    };
+    let html = util::game_card(&card);
+
+    // 折叠态就是 `<summary>…</summary>`：观察是去标记的纯文本，图片整个省略，不能漏出 `**` / `![`
+    let summary_end = html.find("</summary>").expect("可展开卡片应含 summary");
+    let folded = &html[..summary_end];
+    assert!(
+        folded.contains(r#"<p class="game-observation">经济决定上限</p>"#),
+        "折叠态观察应为纯文本：{folded}"
+    );
+    assert!(
+        !folded.contains("**"),
+        "折叠态不该出现 Markdown 标记：{folded}"
+    );
+    assert!(!folded.contains("<img"), "折叠态不该出现图片：{folded}");
+    // 小「i」的 title 也是去标记的纯文本
+    assert!(
+        folded.contains(r#"title="诚实边界：仅玩 mod 未制作""#),
+        "{folded}"
+    );
+
+    // 展开态：强调 / 列表 / 本地插图（路径改写成 /games/<id>/…）
+    assert!(html.contains("<strong>经济</strong>决定上限"), "{html}");
+    assert!(
+        html.contains(r#"<img src="/games/stellaris/crisis.png" alt="时间线" />"#),
+        "{html}"
+    );
+    assert!(html.contains("<li>后期操作密度高</li>"), "{html}");
+    assert!(html.contains("<strong>仅</strong>玩 mod 未制作"), "{html}");
+    assert!(
+        html.contains("<li><p>资源循环的<strong>负反馈</strong></p></li>"),
+        "{html}"
+    );
+
+    // `notes`（拆解长文）不在卡片里渲染：它在自己的拆解页（见 breakdown_page 的用例）
+    assert!(!html.contains("ech.png"), "notes 不该出现在卡片里：{html}");
+    assert!(!html.contains("<h2>系统耦合</h2>"), "{html}");
+}
+
+/// 覆盖项：不用 `<details>`、不显示展开 / 拆解按钮，用弱化样式与「覆盖」徽章。
+#[test]
+fn test_game_card_should_render_cover_item_without_details() {
+    let card = util::GameCard {
+        id: "nfs-hp".to_string(),
+        name: "极品飞车14：热力追踪".to_string(),
+        priority_label: "覆盖".to_string(),
+        priority_class: "cover",
+        cover_only: true,
+        folded_meta: "动作反馈 · 已通关 · 20–100h".to_string(),
+        observation: "漂移上手容易精通难；不单独拆解".to_string(),
+        breakdown_url: "/games/nfs-hp/index.html".to_string(),
+        data: vec![("priority".to_string(), "覆盖列表".to_string())],
+        ..Default::default()
+    };
+    let html = util::game_card(&card);
+
+    assert!(html.starts_with(r#"<li class="games-item games-item-cover" id="game-nfs-hp""#));
+    assert!(!html.contains("<details"), "覆盖项不应有折叠结构");
+    assert!(!html.contains("game-fold-hint"), "覆盖项不显示展开提示");
+    assert!(!html.contains("game-breakdown"), "覆盖项不显示拆解按钮");
+    assert!(html.contains(r#"<span class="game-priority games-priority-cover">覆盖</span>"#));
+    assert!(html.contains(r#"data-priority="覆盖列表""#));
+    assert!(html.contains(r#"<p class="game-observation">漂移上手容易精通难；不单独拆解</p>"#));
+}
+
+/// 从 `GameEntry` 组装视图：中英文名都进 `data-name`，封面落到站点根绝对 URL，
+/// 未写优先级（默认覆盖列表）时按覆盖项渲染。
+#[test]
+fn test_game_card_should_assemble_from_entry() {
+    let entry = data::GameEntry {
+        id: "stellaris".to_string(),
+        name: "群星".to_string(),
+        name_en: "Stellaris".to_string(),
+        platform: "PC".to_string(),
+        year: Some(2016),
+        role_fit: vec![data::RoleFit::System],
+        play_status: Some(data::PlayStatus::Ongoing),
+        hours_band: Some(data::HoursBandValue {
+            band: data::HoursBand::Over500,
+            estimated: true,
+        }),
+        honesty_note: "仅玩 mod".to_string(),
+        cover: "cover.jpg".to_string(),
+        ..Default::default()
+    };
+
+    let card = util::GameCard::from_entry(&entry);
+
+    assert_eq!(card.cover_url, "/games/stellaris/cover.jpg");
+    assert!(
+        card.cover_only,
+        "未写 priority 时默认「覆盖列表」→ 视为覆盖项"
+    );
+    assert_eq!(card.priority_label, "覆盖");
+    assert!(card
+        .folded_meta
+        .contains("系统/数值/技术策划 · 进行中 · 500h+（估）"));
+    let field = |key: &str| {
+        card.data
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.as_str())
+    };
+    assert_eq!(field("name"), Some("群星 stellaris"));
+    assert_eq!(field("role"), Some("系统/数值/技术策划"));
+    assert_eq!(field("status"), Some("进行中"));
+    assert_eq!(field("hours"), Some("500h+"));
+    assert_eq!(field("honesty"), Some("true"));
+}
+
+/// 拆解页由 `has_breakdown` 开关控制：开了且不是覆盖项 → `/games/<id>/index.html`；
+/// 没开或属于覆盖项 → 空（卡片上也就没有「拆解 →」按钮）。
+#[test]
+fn test_game_card_should_assemble_breakdown_page_url_only_when_enabled() {
+    let enabled = data::GameEntry {
+        id: "stellaris".to_string(),
+        name: "群星".to_string(),
+        priority: data::Priority::Main,
+        has_breakdown: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        util::GameCard::from_entry(&enabled).breakdown_url,
+        "/games/stellaris/index.html"
+    );
+
+    let switch_off = data::GameEntry {
+        id: "stellaris".to_string(),
+        name: "群星".to_string(),
+        priority: data::Priority::Main,
+        ..Default::default()
+    };
+    assert_eq!(
+        util::GameCard::from_entry(&switch_off).breakdown_url,
+        "",
+        "没开 has_breakdown 就不生成拆解页"
+    );
+
+    let cover_item = data::GameEntry {
+        id: "stellaris".to_string(),
+        name: "群星".to_string(),
+        priority: data::Priority::Cover,
+        has_breakdown: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        util::GameCard::from_entry(&cover_item).breakdown_url,
+        "",
+        "覆盖项即使开了开关也没有拆解页"
+    );
+}
+
+/// 拆解页：标题 / 徽章 / 事实行 / 观察 / `notes` 长文（Markdown + 本地插图）/ 限制 / 边界 / 证据 /
+/// 面试点 / 封面，右下角是与书本页同一套的浮动返回按钮，且整页零 JS。
+#[test]
+fn test_breakdown_page_should_render_article_with_return_buttons() {
+    let mut card = sample_card();
+    card.notes = "## 系统耦合\n\n- 第一条\n\n![证据](ech.png)".to_string();
+    let page = util::breakdown_page(&card);
+
+    // 页面外壳：标题 / 样式表 / 零 JS
+    assert!(page.starts_with("<!DOCTYPE html>"));
+    assert!(
+        page.contains("<title>拆解：群星 - 个人自用网站</title>"),
+        "{page}"
+    );
+    assert!(page.contains(r#"<link rel="stylesheet" href="/assets/base.css">"#));
+    assert!(page.contains(r#"<link rel="stylesheet" href="/assets/games.css">"#));
+    assert!(page.contains(r#"<link rel="stylesheet" href="/assets/breakdown.css">"#));
+    assert!(!page.contains("site.js"), "拆解页不加载脚本（零 JS）");
+
+    // 标题区：中文名 / 英文名 / 优先级徽章 / 机制标签
+    assert!(page.contains(r#"<h1 class="breakdown-title">群星</h1>"#));
+    assert!(page.contains(r#"<p class="breakdown-name-en">Stellaris</p>"#));
+    assert!(page.contains(r#"<span class="game-priority games-priority-main">主拆解</span>"#));
+    assert!(page.contains(r#"<span class="game-tag">复杂系统耦合</span>"#));
+
+    // 事实行与一句话观察
+    assert!(page.contains(r#"<div class="game-fact"><dt>平台</dt><dd>PC</dd></div>"#));
+    assert!(page.contains(r#"<span class="game-block-label">一句话观察</span>"#));
+
+    // 拆解长文（= notes）：作为文章主体渲染，本地插图改写成 /games/<id>/…
+    assert!(page.contains(r#"<article class="breakdown-body game-prose">"#));
+    assert!(page.contains("<h2>系统耦合</h2>"));
+    assert!(page.contains("<li>第一条</li>"));
+    assert!(page.contains(r#"<img src="/games/stellaris/ech.png" alt="证据" />"#));
+
+    // 其余块：限制 / 诚实边界 / 证据 / 面试点 / 封面大图
+    assert!(page.contains(r#"<span class="game-block-label">限制 / 代价</span>"#));
+    assert!(page.contains(r#"<div class="game-block game-block-honesty">"#));
+    assert!(page.contains(
+        r#"<a class="game-evidence-link" href="/games/stellaris/img/ach.png">成就截图</a>"#
+    ));
+    assert!(page.contains("<li><p>系统耦合</p></li>"));
+    assert!(page.contains(r#"<img class="game-cover-large" src="/games/stellaris/cover.jpg""#));
+
+    // 右下角浮动按钮：与书本页同一套（上 = 返回游戏列表，下 = 返回首页）
+    assert!(page.contains("position:fixed;right:16px;bottom:16px"));
+    assert!(page.contains("← 返回游戏列表"));
+    assert!(page.contains("← 返回首页"));
+    let games_link = page
+        .find(r#"href="/games/" target="_top""#)
+        .expect("应有返回游戏列表按钮");
+    let home_link = page
+        .find(r#"href="/" target="_top""#)
+        .expect("应有返回首页按钮");
+    assert!(games_link < home_link, "返回游戏列表在上、返回首页在下");
+}
+
+/// 通用浮动按钮组：按传入顺序自上而下渲染，固定右下角，带 `target="_top"`。
+#[test]
+fn test_floating_nav_snippet_should_render_links_in_order() {
+    let snippet = util::floating_nav_snippet(&[("/games/", "← 返回游戏列表"), ("/", "← 返回首页")]);
+
+    assert!(snippet.contains("position:fixed;right:16px;bottom:16px"));
+    assert_eq!(
+        snippet.matches("<a ").count(),
+        2,
+        "应正好两个链接：{snippet}"
+    );
+    assert!(snippet.contains(r#"href="/games/" target="_top""#));
+    assert!(snippet.contains(r#"href="/" target="_top""#));
+    let first = snippet.find("← 返回游戏列表").expect("应含返回游戏列表");
+    let second = snippet.find("← 返回首页").expect("应含返回首页");
+    assert!(first < second, "链接按传入顺序渲染（自上而下）");
+}
+
+/// 筛选分组：固定顺序「优先级 → 状态 → 岗位方向 → 机制标签 → 时长」；
+/// 枚举类分组只列出现过的取值并保持枚举顺序，机制标签按出现次数降序。
+#[test]
+fn test_game_facets_should_aggregate_from_games() {
+    let first = data::GameEntry {
+        id: "a".to_string(),
+        name: "A".to_string(),
+        mechanism_tags: vec!["资源循环".to_string(), "长线养成".to_string()],
+        role_fit: vec![data::RoleFit::Level],
+        play_status: Some(data::PlayStatus::Ongoing),
+        hours_band: Some(data::HoursBandValue {
+            band: data::HoursBand::Over500,
+            estimated: false,
+        }),
+        ..Default::default()
+    };
+    let second = data::GameEntry {
+        id: "b".to_string(),
+        name: "B".to_string(),
+        mechanism_tags: vec!["资源循环".to_string()],
+        play_status: Some(data::PlayStatus::Completed),
+        ..Default::default()
+    };
+
+    let facets = util::game_facets(&[first, second]);
+    let keys: Vec<&str> = facets.iter().map(|facet| facet.key).collect();
+    assert_eq!(
+        keys,
+        vec!["priority", "status", "role", "mechanism", "hours"]
+    );
+    assert_eq!(facets[0].values.len(), 3, "优先级三项恒定出现");
+    // 枚举顺序：已通关 在 进行中 之前（与 PlayStatus::ALL 一致）
+    assert_eq!(
+        facets[1].values,
+        vec!["已通关".to_string(), "进行中".to_string()]
+    );
+    assert_eq!(facets[2].values, vec!["关卡/战斗".to_string()]);
+    assert_eq!(
+        facets[3].values,
+        vec!["资源循环".to_string(), "长线养成".to_string()],
+        "出现次数多的机制标签排前面"
+    );
+    assert_eq!(facets[4].values, vec!["500h+".to_string()]);
+}
+
+/// 没有任何卡片使用机制标签 / 岗位时，这两组整组不渲染（避免出现勾了也没用的空组）。
+#[test]
+fn test_game_facets_should_skip_unused_groups() {
+    let entry = data::GameEntry {
+        id: "a".to_string(),
+        name: "A".to_string(),
+        ..Default::default()
+    };
+
+    let facets = util::game_facets(&[entry]);
+    let keys: Vec<&str> = facets.iter().map(|facet| facet.key).collect();
+    assert_eq!(keys, vec!["priority"]);
+}
+
+/// 游戏页：facet 复选框默认全选、卡片按传入顺序输出、计数与空态。
+#[test]
+fn test_games_page_should_render_facets_and_cards() {
+    let facets = [util::GameFacet {
+        key: "priority",
+        title: "优先级",
+        values: vec!["主拆解".to_string(), "覆盖列表".to_string()],
+    }];
+    let cards = [
+        util::GameCard {
+            id: "stellaris".to_string(),
+            name: "群星".to_string(),
+            priority_label: "主拆解".to_string(),
+            priority_class: "main",
+            ..Default::default()
         },
-        util::GameTagView {
-            name: "Sports Games",
-            zh: "体育游戏",
-            desc: "说明2",
+        util::GameCard {
+            id: "nfs".to_string(),
+            name: "极品飞车".to_string(),
+            priority_label: "覆盖".to_string(),
+            priority_class: "cover",
+            cover_only: true,
+            ..Default::default()
         },
     ];
-    let owned_tags: Vec<String> = vec!["Rhythm Games".to_string(), "Sports Games".to_string()];
-    let rows = [
-        util::GameRow {
-            name: "Celeste",
-            score: Some(9.0),
-            meta: Some("PC · 已通关"),
-            tags: &owned_tags,
-            review: "很好玩",
-        },
-        util::GameRow {
-            name: "无分游戏",
-            score: None,
-            meta: None,
-            tags: &[],
-            review: "",
-        },
-    ];
-    let page = util::games_page(&tags, &rows);
+    let page = util::games_page(&facets, &cards);
 
-    // 标签复选框：默认全选、带 data-tag；「?」浮层初始隐藏
-    assert!(page.contains(r#"<input type="checkbox" data-tag="Rhythm Games" checked>"#));
-    assert!(page.contains(r#"<input type="checkbox" data-tag="Sports Games" checked>"#));
-    assert!(page.contains(r#"<div class="games-tag-tip" hidden>"#));
-    assert!(page.contains(r#"<span class="games-tag-name">音乐节奏游戏</span>"#));
-
-    // 条目：小写 data-name、`|` 分隔的 data-tags
-    assert!(page.contains(r#"data-name="celeste" data-tags="Rhythm Games|Sports Games""#));
-    assert!(page.contains(r#"<span class="games-score">9</span>"#));
-    assert!(page.contains(r#"<p class="games-meta">PC · 已通关</p>"#));
-    assert!(page.contains(r#"<span class="games-badge">Rhythm Games</span>"#));
-
-    // 第二项 score / meta 为 None、tags 为空 → 相应片段都不渲染；全页只出现 1 个 score
-    assert!(page.contains(r#"data-name="无分游戏" data-tags="""#));
-    assert_eq!(
-        page.matches(r#"<span class="games-score">"#).count(),
-        1,
-        "只有第一条游戏带分数"
-    );
-    assert_eq!(
-        page.matches(r#"<p class="games-meta">"#).count(),
-        1,
-        "只有第一条游戏带 meta 行"
-    );
-    assert_eq!(
-        page.matches(r#"<div class="games-badges">"#).count(),
-        1,
-        "标签为空的游戏不渲染徽章区"
-    );
+    assert!(page
+        .contains(r#"<input type="checkbox" data-facet="priority" data-value="主拆解" checked>"#));
+    assert!(page.contains(
+        r#"<input type="checkbox" data-facet="priority" data-value="覆盖列表" checked>"#
+    ));
+    assert!(page.contains(r#"<span class="games-facet-title">优先级</span>"#));
+    assert!(page.contains(r#"id="game-stellaris""#));
+    assert!(page.contains(r#"id="game-nfs""#));
+    // 卡片顺序与传入顺序一致
+    let first = page.find(r#"id="game-stellaris""#).unwrap();
+    let second = page.find(r#"id="game-nfs""#).unwrap();
+    assert!(first < second, "卡片应按传入顺序输出");
 
     // 计数初始 = 全部数量；空态隐藏
     assert!(page.contains(r#"title="当前筛选出 2 个，共 2 个""#));

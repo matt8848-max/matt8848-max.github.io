@@ -1,0 +1,19 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由 tools/gamecard-editor 保存（也可以手改；改完跑 cargo test 校验）。
+name = "群星"
+name_en = "Stellaris"
+platform = "PC"
+year = 2016
+mechanism_tags = ["资源循环", "复杂系统", "事件系统", "AI行为"]
+role_fit = ["系统/数值/技术策划", "用研/运营"]
+priority = "主拆解"
+play_status = "进行中"
+hours_band = "500h+"
+completion = "游玩过多个版本"
+difficulty_mode = "标准难度"
+score = 10
+one_line_observation = "经济、科技、外交、事件、军队等系统相互牵制，适合分析数值与节奏。"
+limitation = """
+- 若玩家选择构建大规模的国家，后期操作量过大。
+- 游戏系统过多，为上手入门带来了一定的难度"""
+honesty_note = "主要是断断续续的玩，因为这个游戏需要投入大量的连续时间。当实在长时间没玩后，会看一眼社区整理的最佳运营数值规划，同时在游戏内核对。"

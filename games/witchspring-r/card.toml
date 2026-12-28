@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/witchspring-r.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "魔女之泉R"
+platform = "Steam"
+year = 2023
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "非常不错的 JRPG，偏养成：难度适中，战斗不难，剧情可以。已通关，10 分。PEGI 上没有收录本作的分级，这里采用 NS 版的分级；玩的是 Steam 版。"
+cover_only = true

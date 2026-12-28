@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 
 import {
   isGameVisible,
-  matchesAnyTag,
+  matchesFacet,
   matchesQuery,
   normalizeQuery,
-  splitTags,
+  splitFacet,
 } from './filter.ts';
 
 /** 关键字归一化：去首尾空白并转小写；纯空白归一化为空串。 */
@@ -28,34 +28,61 @@ test('matchesQuery 空关键字视为命中', () => {
 /** 关键字匹配是大小写不敏感的子串匹配。 */
 test('matchesQuery 大小写不敏感的子串匹配', () => {
   assert.equal(matchesQuery('  CELESTE ', 'celeste'), true);
-  assert.equal(matchesQuery('rhythm', 'rhythm heaven'), true);
+  assert.equal(matchesQuery('stellaris', '群星 stellaris'), true);
   assert.equal(matchesQuery('zelda', 'celeste'), false);
 });
 
-/** 标签筛选为 OR 语义：带「任一」已勾选标签即保留。 */
-test('matchesAnyTag 任一标签被勾选即保留', () => {
-  const checked = new Set(['Sports Games']);
-  assert.equal(matchesAnyTag(['Rhythm Games', 'Sports Games'], checked), true);
-  assert.equal(matchesAnyTag(['Rhythm Games'], checked), false);
+/** `data-<facet>` 拆分：`|` 分隔；空串得到空数组（不是 `['']`）。 */
+test('splitFacet 按 | 拆分且空串得到空数组', () => {
+  assert.deepEqual(splitFacet('资源循环|长线养成'), ['资源循环', '长线养成']);
+  assert.deepEqual(splitFacet('主拆解'), ['主拆解']);
+  assert.deepEqual(splitFacet(''), []);
 });
 
-/** 全部标签都未勾选时，任何条目都不显示。 */
-test('matchesAnyTag 全部未勾选时返回 false', () => {
-  assert.equal(matchesAnyTag(['Rhythm Games'], new Set<string>()), false);
+/** 组内 OR：条目只要带「任一」被勾选的取值就保留。 */
+test('matchesFacet 任一取值被勾选即保留', () => {
+  const checked = new Set(['长线养成']);
+  assert.equal(matchesFacet(['资源循环', '长线养成'], checked), true);
+  assert.equal(matchesFacet(['资源循环'], checked), false);
 });
 
-/** `data-tags` 拆分：`|` 分隔；空串得到空数组（不是 `['']`）。 */
-test('splitTags 按 | 拆分且空串得到空数组', () => {
-  assert.deepEqual(splitTags('A|B'), ['A', 'B']);
-  assert.deepEqual(splitTags('A'), ['A']);
-  assert.deepEqual(splitTags(''), []);
+/** 整组一个都没勾时，组内任何条目都不显示（沿用旧页面「取消全部勾选 → 空白」）。 */
+test('matchesFacet 全部未勾选时返回 false', () => {
+  assert.equal(matchesFacet(['资源循环'], new Set<string>()), false);
 });
 
-/** 关键字与标签两个条件取交集（对应旧 Rust 的两层 filter）。 */
-test('isGameVisible 同时要求关键字命中与任一标签被勾选', () => {
-  const checked = new Set(['Rhythm Games']);
-  assert.equal(isGameVisible('rhythm heaven', 'Rhythm Games', 'rhythm', checked), true);
-  assert.equal(isGameVisible('混合类型', 'Rhythm Games|Sports Games', 'rhythm', checked), false);
-  assert.equal(isGameVisible('celeste', 'Games That Are Fun to Control', '', checked), false);
-  assert.equal(isGameVisible('celeste', 'Games That Are Fun to Control', '', new Set(['Games That Are Fun to Control'])), true);
+/** 关键字与各 facet 组取交集：关键字命中 **且** 每组都命中才可见。 */
+test('isGameVisible 同时要求关键字命中与每组都命中', () => {
+  const facets = { mechanism: ['资源循环', '长线养成'], priority: ['主拆解'] };
+  const checked = new Map<string, ReadonlySet<string>>([
+    ['mechanism', new Set(['资源循环'])],
+    ['priority', new Set(['主拆解', '补充案例'])],
+  ]);
+
+  assert.equal(isGameVisible('群星 stellaris', facets, '', checked), true);
+  assert.equal(isGameVisible('群星 stellaris', facets, 'stellaris', checked), true);
+  // 关键字不命中 → 不可见
+  assert.equal(isGameVisible('群星 stellaris', facets, 'zelda', checked), false);
+
+  // 机制标签组换成一个没人用过的取值 → 组内不命中 → 不可见
+  const otherMechanism = new Map<string, ReadonlySet<string>>([
+    ['mechanism', new Set(['关卡节奏'])],
+    ['priority', new Set(['主拆解'])],
+  ]);
+  assert.equal(isGameVisible('群星 stellaris', facets, '', otherMechanism), false);
+
+  // 某组一个都没勾（空集合）→ 不可见
+  const noneChecked = new Map<string, ReadonlySet<string>>([['priority', new Set<string>()]]);
+  assert.equal(isGameVisible('群星 stellaris', facets, '', noneChecked), false);
+});
+
+/** 条目缺少某组取值时，该组只要有勾选就判为不命中（不能因为缺属性而放行）。 */
+test('isGameVisible 缺组取值时该组不命中', () => {
+  const noMechanism = { priority: ['覆盖列表'] };
+  const checked = new Map<string, ReadonlySet<string>>([['mechanism', new Set(['资源循环'])]]);
+
+  assert.equal(isGameVisible('极品飞车14：热力追踪', noMechanism, '', checked), false);
+  // 该组没有勾选值（集合为空）同样不命中
+  const emptyGroup = new Map<string, ReadonlySet<string>>([['mechanism', new Set<string>()]]);
+  assert.equal(isGameVisible('极品飞车14：热力追踪', noMechanism, '', emptyGroup), false);
 });

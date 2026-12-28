@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/minecraft.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "我的世界"
+platform = "PC"
+year = 2011
+priority = "覆盖列表"
+play_status = "进行中"
+score = 10
+one_line_observation = "早期手机版、Java 版都玩过，非常好玩，至今在玩。本人主玩 Java 版，还会打点光影改善画面、用红石材质包改善操作。发行日期与分级取自 PEGI 官网。"
+cover_only = true

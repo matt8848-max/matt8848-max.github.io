@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/nfs-hot-pursuit.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "极品飞车14：热力追踪"
+platform = "PC"
+year = 2010
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "原版《热力追踪》。评价和复刻版相同：纯粹的赛车游戏，没有多余的东西，漂移上手容易、精通难。"
+cover_only = true

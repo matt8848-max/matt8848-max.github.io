@@ -1,15 +1,10 @@
 //! 站点交互入口（由 esbuild 打包为 `assets/site.js`，仅三个内页引用）。
 //!
 //! 列表内容与排序全部在构建期（`build.rs`）预渲染进 HTML；这里只负责按
-//! 搜索框 / 标签复选框切换条目的 `hidden`、更新计数与「?」解释浮层。
+//! 搜索框 / facet 复选框切换条目的 `hidden` 与更新计数。卡片的折叠由原生
+//! `<details>` 完成，不需要脚本。
 
-import { isGameVisible, matchesQuery } from './filter.ts';
-
-/**
- * 「?」浮层与视口底部的距离小于该像素时改为向上弹出，避免被视口底缘裁掉。
- * 与旧前端 `games.rs` 的 `TIP_FLIP_THRESHOLD` 保持一致。
- */
-const TIP_FLIP_THRESHOLD = 200;
+import { isGameVisible, matchesQuery, splitFacet } from './filter.ts';
 
 /** 知识库页：按书名过滤书籍卡片。 */
 function initKnowledge(): void {
@@ -60,17 +55,15 @@ function initProjects(): void {
   apply();
 }
 
-/** 游戏评价页：关键字 + 标签复选框（OR）筛选、计数与「?」解释浮层。 */
+/** 游戏评价页：关键字 + facet 复选框筛选与计数。 */
 function initGames(): void {
-  const page = document.querySelector<HTMLElement>('.games-page');
   const input = document.querySelector<HTMLInputElement>('.games-search');
-  if (!page || !input) return;
+  if (!input) return;
 
   const rows = Array.from(document.querySelectorAll<HTMLElement>('.games-item'));
   const boxes = Array.from(
-    document.querySelectorAll<HTMLInputElement>('.games-tag input[type="checkbox"]'),
+    document.querySelectorAll<HTMLInputElement>('.games-facet input[type="checkbox"]'),
   );
-  const tagRows = Array.from(document.querySelectorAll<HTMLElement>('.games-tag-row'));
   const list = document.querySelector<HTMLElement>('.games-list');
   const empty = document.querySelector<HTMLElement>('.games-empty');
   const countShown = document.querySelector<HTMLElement>('.games-count-shown');
@@ -78,22 +71,43 @@ function initGames(): void {
   const countWrap = document.querySelector<HTMLElement>('.games-count');
   const total = rows.length;
 
+  // 页面上真实渲染出来的组名：只按这些组过滤，没渲染的组不能参与（否则会被一律判否）
+  const facetKeys = new Set<string>();
+  // 每组有多少个复选框：用来判断「整组全选」= 该组不参与筛选
+  const groupSizes = new Map<string, number>();
+  for (const box of boxes) {
+    const facet = box.dataset['facet'];
+    if (facet === undefined) continue;
+    facetKeys.add(facet);
+    groupSizes.set(facet, (groupSizes.get(facet) ?? 0) + 1);
+  }
+
   const apply = (): void => {
-    // 当前勾选集合：取复选框上的 data-tag（英文原名，与 games/*.toml 的 tags 一致）
-    const checked = new Set<string>();
+    // 每组已勾选的取值：组名取复选框的 data-facet，取值取 data-value
+    const selectedByFacet = new Map<string, Set<string>>();
     for (const box of boxes) {
-      const tag = box.dataset['tag'];
-      if (box.checked && tag !== undefined) checked.add(tag);
+      const facet = box.dataset['facet'];
+      const value = box.dataset['value'];
+      if (facet === undefined) continue;
+      const selected = selectedByFacet.get(facet) ?? new Set<string>();
+      if (box.checked && value !== undefined) selected.add(value);
+      selectedByFacet.set(facet, selected);
+    }
+
+    // 整组全选视为「不筛这一组」：否则没填该字段的卡片（例如没有 play_status）会被默认藏掉；
+    // 整组全不选则保留空集合 → 该组什么都不显示（沿用旧行为）。
+    const checked = new Map<string, Set<string>>();
+    for (const [facet, selected] of selectedByFacet) {
+      if (selected.size === (groupSizes.get(facet) ?? 0)) continue;
+      checked.set(facet, selected);
     }
 
     let shown = 0;
     for (const row of rows) {
-      const visible = isGameVisible(
-        row.dataset['name'] ?? '',
-        row.dataset['tags'] ?? '',
-        input.value,
-        checked,
-      );
+      const data = row.dataset;
+      const facets: Record<string, readonly string[]> = {};
+      for (const key of facetKeys) facets[key] = splitFacet(data[key] ?? '');
+      const visible = isGameVisible(data['name'] ?? '', facets, input.value, checked);
       row.hidden = !visible;
       if (visible) shown += 1;
     }
@@ -108,40 +122,10 @@ function initGames(): void {
   for (const box of boxes) box.addEventListener('change', apply);
   input.addEventListener('input', apply);
 
-  // ---- 「?」解释浮层：同一时刻只开一个 ----
-  const hideAllTips = (): void => {
-    for (const row of tagRows) {
-      const tip = row.querySelector<HTMLElement>('.games-tag-tip');
-      const help = row.querySelector<HTMLElement>('.games-tag-help');
-      if (tip) tip.hidden = true;
-      if (help) help.setAttribute('aria-expanded', 'false');
-    }
-  };
-
-  for (const row of tagRows) {
-    const help = row.querySelector<HTMLElement>('.games-tag-help');
-    const tip = row.querySelector<HTMLElement>('.games-tag-tip');
-    if (!help || !tip) continue;
-
-    help.setAttribute('aria-expanded', 'false');
-    help.addEventListener('click', (event) => {
-      // 阻止冒泡：否则会被外层「点击任意处收起」立刻关掉
-      event.stopPropagation();
-      const willOpen = tip.hidden;
-      hideAllTips();
-      if (!willOpen) return;
-      // 点击点离视口底部不足阈值时改为向上弹，避免被底缘裁掉
-      const flip = window.innerHeight - event.clientY < TIP_FLIP_THRESHOLD;
-      tip.classList.toggle('games-tag-tip-up', flip);
-      tip.hidden = false;
-      help.setAttribute('aria-expanded', 'true');
-    });
-    // 点浮层内部（如选中文字）不关闭
-    tip.addEventListener('click', (event) => event.stopPropagation());
+  // 「拆解 →」链接就放在 `<summary>` 里：拦住冒泡，避免点链接时顺带把卡片折叠（随后正常跳到拆解页）
+  for (const link of document.querySelectorAll<HTMLElement>('.game-breakdown')) {
+    link.addEventListener('click', (event) => event.stopPropagation());
   }
-
-  // 点击页面任意处（含左右留白）收起浮层
-  page.addEventListener('click', hideAllTips);
 
   apply();
 }

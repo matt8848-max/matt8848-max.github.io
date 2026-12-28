@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/terraria.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "泰拉瑞亚"
+platform = "PC"
+year = 2012
+priority = "覆盖列表"
+play_status = "浅尝"
+score = 10
+one_line_observation = "手机版（v1.2，和现在的新 UI 不同）和 Steam 版都玩过，非常好玩。"
+cover_only = true

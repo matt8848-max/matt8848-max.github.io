@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/star-wars-jedi-survivor.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "星球大战 绝地：幸存者"
+platform = "PC"
+year = 2023
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "第二部，收集体验改进明显，战斗系统与《陨落的武士团》一脉相承，都不错。缺点是优化偏差。Steam 全成就通关，9 分。"
+cover_only = true

@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/xenoblade-chronicles-definitive-edition.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "异度神剑 决定版"
+platform = "Nintendo Switch"
+year = 2020
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "一周目已经通关，9 分。剧情不错，场景很大，操作也算可以；缺点就是逼着你去做支线，不刷会有点难受。本作是 NS 版《决定版》，2026 年 6 月直面会后打上 NS2 补丁在 NS2 上玩。"
+cover_only = true

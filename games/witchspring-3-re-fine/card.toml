@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/witchspring-3-re-fine.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "魔女之泉3 Re:Fine"
+platform = "Steam"
+year = 2021
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "同样是偏养成的 JRPG，剧情可以，但存在字体 bug。已通关，9 分。玩的是 Steam 版；NS 版发售于 2021 年 6 月 30 日，分级为 PEGI 7。我也玩过手机原版，这个 Re 版的立绘没那么好看。"
+cover_only = true

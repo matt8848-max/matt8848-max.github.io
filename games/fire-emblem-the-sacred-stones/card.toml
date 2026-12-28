@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/fire-emblem-the-sacred-stones.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "火焰之纹章：圣魔之光石"
+platform = "Game Boy Advance"
+year = 2005
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "GBA 三部曲的最后一部。战棋（SRPG）玩法，上手简单、没什么难度，剧情还行；非常好玩，多次通关，10 分。"
+cover_only = true

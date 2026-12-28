@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/fire-emblem-engage.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "火焰纹章：Engage"
+platform = "Nintendo Switch"
+year = 2023
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "纯粹的战棋（SRPG）游戏，非常适合战棋爱好者。但剧情过于老套，发展基本都能猜到。操作手感好，是因为它的战棋深度较高——最高难度下需要全局规划。"
+cover_only = true

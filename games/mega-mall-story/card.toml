@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/mega-mall-story.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "百货商场物语"
+platform = "PC（Steam）"
+year = 2022
+priority = "覆盖列表"
+play_status = "已通关"
+score = 10
+one_line_observation = "开罗游戏（Kairosoft）的商场模拟经营。开罗系基本上多多少少都是比较合适的模拟经营，这作尤其简单——照着抄一份布局图就能顺利做起来，不用自己研究动线。Steam 2022 年 7 月 4 日。"
+cover_only = true

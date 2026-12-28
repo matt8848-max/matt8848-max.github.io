@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/mahjong-soul.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "雀魂麻将"
+platform = "PC（Steam）"
+year = 2020
+priority = "覆盖列表"
+play_status = "进行中"
+score = 9
+one_line_observation = "四麻游戏。UI 做得恰当好处，不花，也不太简洁，纯图一乐的心态还行。断断续续地在玩。"
+cover_only = true

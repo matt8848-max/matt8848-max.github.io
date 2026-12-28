@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/persona-3-reload.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "女神异闻录3 Reload"
+platform = "PC"
+year = 2024
+priority = "覆盖列表"
+play_status = "已通关"
+score = 9
+one_line_observation = "P3 的重制版，游玩体验还行：画面、战斗、日常都现代化了，就是迷宫系统偏老——塔尔塔罗斯一层层往上爬，爬久了很疲。一周目在时间安排上有点偏极限，社群、学习、打工要卡得很紧才够用。9 分。PC 版 2024 年 2 月 1 日，PEGI 16。"
+cover_only = true

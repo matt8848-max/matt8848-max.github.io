@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/civilization-7.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "文明7"
+platform = "PC"
+year = 2025
+priority = "覆盖列表"
+play_status = "浅尝"
+score = 9
+one_line_observation = "4X 回合制大战略。难度定位有点卡在「简单」和「难」之间：比文明6 复杂不少，却又没难到需要认真钻研的程度，结果就是有点不上不下。整体依然好玩，和文明6 各有各的特色，两作都评 9 分。2025 年 2 月 11 日发行，PEGI 12。"
+cover_only = true

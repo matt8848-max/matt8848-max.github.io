@@ -1,0 +1,10 @@
+# 游戏卡片。字段与写法见 games/README.md 与 games/写作指南.md。
+# 由旧版 games/chinese-parents.toml 保守迁移而来：只保留有依据的字段，其余待补。
+name = "中国式家长"
+platform = "PC（Steam）"
+year = 2018
+priority = "覆盖列表"
+play_status = "浅尝"
+score = 9
+one_line_observation = "轻量化的养成模拟：从出生玩到高考，把「在中国长大」这件事做成了一整套数值，图鉴和梗都挺贴现实。节奏很轻，随手玩很舒服。当然别想着去刷成就——那些需要精确规划的成就刷起来就没意思了。Steam 显示 2018 年 9 月 29 日发行，没有看到分级信息。"
+cover_only = true
